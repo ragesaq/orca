@@ -77,6 +77,9 @@ export type UISlicePreferences = {
   botChatFold: (hostId: string, botId: string, chatId: string) => BotChatFold | undefined
   /** Null clears the manual choice, so the chat folds by its default again. */
   setBotChatFold: (hostId: string, botId: string, chatId: string, fold: BotChatFold | null) => void
+  /** The sidebar's chat folders opened or folded, this viewer's own; absent means folded. */
+  botChatFolderFolds: Record<string, BotChatFold>
+  setBotChatFolderFold: (hostId: string, botId: string, folderId: string, fold: BotChatFold) => void
   /** Activity's marks on bots' Needs you items, keyed by `botItemActivityMarkKey`. */
   botItemActivityMarks: Record<string, BotItemActivityMark>
   /** Null deletes a mark; the rest replace theirs whole. */

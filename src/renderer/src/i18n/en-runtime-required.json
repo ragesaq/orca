@@ -1837,7 +1837,9 @@
       "moreMatches_one": "{{count}} more match. Search for more of a name to narrow it.",
       "moreMatches_other": "{{count}} more matches. Search for more of a name to narrow it.",
       "showMoreWorkers_one": "Show {{count}} more worker",
-      "showMoreWorkers_other": "Show {{count}} more workers"
+      "showMoreWorkers_other": "Show {{count}} more workers",
+      "tasksCount_one": "{{count}} chat",
+      "tasksCount_other": "{{count}} chats"
     },
     "connectors": {
       "needYou_one": "{{count}} needs you",

@@ -18,8 +18,8 @@ export function overlayBotChats(
     tabTitles: ReadonlyMap<string, string>
     tabbed: ReadonlySet<string>
     unseen: ReadonlySet<string>
-    /** The owner's pinned chats, read fresh from the placements table on every read. */
-    pinned: ReadonlySet<string>
+    /** The owner's pinned chats and the chats mail opened, read fresh on every read. */
+    placements: { pinned: ReadonlySet<string>; openedByMail: ReadonlySet<string> }
   }
 ): BotChatHostFacts[] {
   const shown = chats.filter((chat) => !chat.empty || live.tabbed.has(chat.chatId))
@@ -45,7 +45,8 @@ export function overlayBotChats(
         ...(chat.preview ? { preview: chat.preview } : {}),
         tab: live.tabbed.has(chat.chatId),
         ...(live.unseen.has(chat.chatId) ? { unseen: true } : {}),
-        ...(live.pinned.has(chat.chatId) ? { pinned: true as const } : {}),
+        ...(live.placements.pinned.has(chat.chatId) ? { pinned: true as const } : {}),
+        ...(live.placements.openedByMail.has(chat.chatId) ? { openedByMail: true as const } : {}),
         ...(chat.empty ? { empty: true as const } : {})
       }
     }),

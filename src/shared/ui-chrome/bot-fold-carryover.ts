@@ -20,6 +20,7 @@ export type BotFoldTarget = Pick<BotWindowClaim, 'hostId' | 'botId' | 'homeWorks
 export type BotFoldStateSlice = {
   readonly collapsedGroups?: readonly string[]
   readonly botChatFolds?: Readonly<Record<string, BotChatFold>>
+  readonly botChatFolderFolds?: Readonly<Record<string, BotChatFold>>
 }
 
 export type BotFoldMove = {
@@ -36,6 +37,7 @@ export type BotFoldCarryOverEntry = {
 export type BotFoldCarryOverResult = {
   readonly collapsedGroups: string[]
   readonly botChatFolds: Record<string, BotChatFold>
+  readonly botChatFolderFolds: Record<string, BotChatFold>
   readonly changed: boolean
 }
 
@@ -69,26 +71,47 @@ function sameFoldEntries(
   return left.every(([key, value]) => rightMap.get(key) === value)
 }
 
-/** Carry each moved bot's row collapse bit and chat folds from its source window onto target without disturbing unrelated keys. */
+/** Each moved bot's entries of one fold map (chat or folder folds, both keyed by the bot's prefix) taken
+ *  from its source, unrelated keys left alone. */
+function carryBotFoldEntries(
+  target: Readonly<Record<string, BotChatFold>> | undefined,
+  moves: readonly BotFoldCarryOverEntry[],
+  sourceFolds: (source: BotFoldStateSlice) => Readonly<Record<string, BotChatFold>> | undefined
+): { folds: Record<string, BotChatFold>; changed: boolean } {
+  const initial = normalizeBotChatFolds(target)
+  let entries = Object.entries(initial)
+  let moved = false
+  for (const { bot, source } of moves) {
+    const prefix = botChatFoldPrefix(bot.hostId, bot.botId)
+    const sourceEntries = Object.entries(normalizeBotChatFolds(sourceFolds(source))).filter(
+      ([key]) => key.startsWith(prefix)
+    )
+    const currentEntries = entries.filter(([key]) => key.startsWith(prefix))
+    if (!sameFoldEntries(currentEntries, sourceEntries)) {
+      entries = entries.filter(([key]) => !key.startsWith(prefix)).concat(sourceEntries)
+      moved = true
+    }
+  }
+  const folds = moved ? Object.fromEntries(entries.slice(-BOT_CHAT_FOLDS_MAX)) : initial
+  return { folds, changed: !persistedUIValuesEqual(initial, folds) }
+}
+
+/** Carry each moved bot's row collapse bit, chat folds and folder folds from its source window onto
+ *  target without disturbing unrelated keys. */
 export function applyBotFoldsCarryOver(
   target: BotFoldStateSlice,
   moves: readonly BotFoldCarryOverEntry[]
 ): BotFoldCarryOverResult {
-  const initialCollapsed = dedupeStrings(target.collapsedGroups)
-  const initialChatFolds = normalizeBotChatFolds(target.botChatFolds)
+  let nextCollapsed = dedupeStrings(target.collapsedGroups)
   if (moves.length === 0) {
     return {
-      collapsedGroups: initialCollapsed,
-      botChatFolds: initialChatFolds,
+      collapsedGroups: nextCollapsed,
+      botChatFolds: normalizeBotChatFolds(target.botChatFolds),
+      botChatFolderFolds: normalizeBotChatFolds(target.botChatFolderFolds),
       changed: false
     }
   }
-
-  let nextCollapsed = [...initialCollapsed]
   const collapsedSet = new Set(nextCollapsed)
-  let nextChatEntries = Object.entries(initialChatFolds)
-  let chatFoldsChanged = false
-
   for (const { bot, source } of moves) {
     const rowKey = botRowCollapseKey(bot)
     const shouldCollapse = source.collapsedGroups?.includes(rowKey) === true
@@ -99,30 +122,21 @@ export function applyBotFoldsCarryOver(
       collapsedSet.delete(rowKey)
       nextCollapsed = nextCollapsed.filter((key) => key !== rowKey)
     }
-
-    const prefix = botChatFoldPrefix(bot.hostId, bot.botId)
-    const sourceChatFolds = normalizeBotChatFolds(source.botChatFolds)
-    const sourceEntries = Object.entries(sourceChatFolds).filter(([key]) => key.startsWith(prefix))
-    const currentEntries = nextChatEntries.filter(([key]) => key.startsWith(prefix))
-    if (!sameFoldEntries(currentEntries, sourceEntries)) {
-      nextChatEntries = nextChatEntries
-        .filter(([key]) => !key.startsWith(prefix))
-        .concat(sourceEntries)
-      chatFoldsChanged = true
-    }
   }
-
-  const nextChatFolds = chatFoldsChanged
-    ? Object.fromEntries(nextChatEntries.slice(-BOT_CHAT_FOLDS_MAX))
-    : initialChatFolds
-  const changed =
-    !persistedUIValuesEqual(target.collapsedGroups ?? [], nextCollapsed) ||
-    !persistedUIValuesEqual(initialChatFolds, nextChatFolds)
-
+  const chats = carryBotFoldEntries(target.botChatFolds, moves, (source) => source.botChatFolds)
+  const folders = carryBotFoldEntries(
+    target.botChatFolderFolds,
+    moves,
+    (source) => source.botChatFolderFolds
+  )
   return {
     collapsedGroups: nextCollapsed,
-    botChatFolds: nextChatFolds,
-    changed
+    botChatFolds: chats.folds,
+    botChatFolderFolds: folders.folds,
+    changed:
+      !persistedUIValuesEqual(target.collapsedGroups ?? [], nextCollapsed) ||
+      chats.changed ||
+      folders.changed
   }
 }
 

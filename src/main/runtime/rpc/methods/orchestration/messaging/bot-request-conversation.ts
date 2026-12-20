@@ -84,8 +84,19 @@ export async function admitInNewChat(
     await close()
     return admitted.receipt
   }
+  markOpenedByMail(runtime, bot, sessionId)
   await showConversationTab(runtime, bot, sessionId)
   return admitted.receipt
+}
+
+/** Lists the delivered request's chat under the bot's Tasks. A new chat is its own /clear root, so a
+ *  later /clear keeps the mark; a mark that can't be written leaves the chat with the others. */
+function markOpenedByMail(runtime: OrcaRuntimeService, bot: Bot, sessionId: string): void {
+  try {
+    runtime.getOrchestrationDb().markBotChatOpenedByMail(bot.id, sessionId, Date.now())
+  } catch (error) {
+    console.warn('[bots] could not list a request conversation under Tasks', error)
+  }
 }
 
 /** The request is already delivered, so a tab that can't be shown only leaves the chat in the bot's

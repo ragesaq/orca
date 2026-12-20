@@ -196,6 +196,9 @@ export function parseWindowChromeUIState(raw: unknown): WindowChromeUIState | un
   if (isPlainRecord(raw.botChatFolds)) {
     out.botChatFolds = normalizeBotChatFolds(raw.botChatFolds)
   }
+  if (isPlainRecord(raw.botChatFolderFolds)) {
+    out.botChatFolderFolds = normalizeBotChatFolds(raw.botChatFolderFolds)
+  }
   const collapsedGroups = parseCollapsedGroups(raw.collapsedGroups)
   if (collapsedGroups !== undefined) {
     out.collapsedGroups = collapsedGroups
