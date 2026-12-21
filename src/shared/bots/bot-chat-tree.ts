@@ -87,6 +87,9 @@ export type BotChatTreeChat = {
   /** A side chat nobody has written in yet (it lists only while its tab is open). Owner reads only;
    *  absent from older hosts. */
   empty?: true
+  /** Another agent's mail opened it: it lists under the bot's Tasks. Owner reads only; absent from
+   *  older hosts. */
+  openedByMail?: true
   /** A terminal-only automation run, listed as a chat of its own: opening it reveals its terminal. */
   run?: { automationId: string; runId: string; worktreeId?: string; paneKey?: string }
   /** Line 2: the last thing said. */

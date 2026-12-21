@@ -32,7 +32,7 @@ function readWindowFoldState(
   return windowUIStore.get(windowKey)
 }
 
-/** Seed a newly opening secondary window's UI chrome with the moved bots' row and chat fold states. */
+/** Seed a newly opening secondary window's UI chrome with the moved bots' row, chat and folder fold states. */
 export function seedMovedBotsFoldState(params: {
   readonly baseUI: WindowChromeUIState
   readonly claims: readonly WindowClaim[]
@@ -60,7 +60,8 @@ export function seedMovedBotsFoldState(params: {
   return {
     ...baseUI,
     collapsedGroups: carried.collapsedGroups,
-    botChatFolds: carried.botChatFolds
+    botChatFolds: carried.botChatFolds,
+    botChatFolderFolds: carried.botChatFolderFolds
   }
 }
 
@@ -116,7 +117,8 @@ export function carryOverMovedBotFolds(params: {
           kind: 'ui',
           updates: {
             collapsedGroups: next.collapsedGroups,
-            botChatFolds: next.botChatFolds
+            botChatFolds: next.botChatFolds,
+            botChatFolderFolds: next.botChatFolderFolds
           }
         })
         .catch((error: unknown) => {
@@ -130,7 +132,9 @@ export function carryOverMovedBotFolds(params: {
       const sharedUI = nativeSettings?.getUI()
       targetUI = windowUIStore.seed(
         toWindowKey,
-        sharedUI ? snapshotWindowChromeUIState(sharedUI) : { collapsedGroups: [], botChatFolds: {} }
+        sharedUI
+          ? snapshotWindowChromeUIState(sharedUI)
+          : { collapsedGroups: [], botChatFolds: {}, botChatFolderFolds: {} }
       )
     }
     const next = applyBotFoldsCarryOver(targetUI, entries)
@@ -139,7 +143,8 @@ export function carryOverMovedBotFolds(params: {
     }
     const updated = windowUIStore.update(toWindowKey, {
       collapsedGroups: next.collapsedGroups,
-      botChatFolds: next.botChatFolds
+      botChatFolds: next.botChatFolds,
+      botChatFolderFolds: next.botChatFolderFolds
     })
     if (updated && nativeSettings && notifySecondaryWindow) {
       notifySecondaryWindow(

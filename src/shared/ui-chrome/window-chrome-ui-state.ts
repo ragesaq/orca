@@ -47,6 +47,7 @@ export const WINDOW_SIDEBAR_VIEW_KEYS = [
   'botSidebarView',
   'botsVisibleHostIds',
   'botChatFolds',
+  'botChatFolderFolds',
   'collapsedGroups'
 ] as const satisfies readonly (keyof PersistedUIState)[]
 
@@ -97,7 +98,8 @@ export function snapshotWindowChromeUIState(ui: PersistedUIState): WindowChromeU
     // Newly seeded secondary windows start unfolded so a collapsed section in main never hides their sidebar;
     // moved bots carry over their own row and chat fold entries on open/transfer.
     collapsedGroups: [],
-    botChatFolds: {}
+    botChatFolds: {},
+    botChatFolderFolds: {}
   }
 }
 
@@ -183,6 +185,9 @@ export function cloneWindowChromeUIState(state: WindowChromeUIState): WindowChro
   }
   if (state.botChatFolds) {
     out.botChatFolds = { ...state.botChatFolds }
+  }
+  if (state.botChatFolderFolds) {
+    out.botChatFolderFolds = { ...state.botChatFolderFolds }
   }
   return out
 }

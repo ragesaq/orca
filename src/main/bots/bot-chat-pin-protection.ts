@@ -1,4 +1,5 @@
 // A pinned bot chat is never closed automatically, whatever the reason: every automatic close asks here.
+import type { BotChatPlacements } from '../runtime/orchestration/db/bot-chat-organization/bot-chat-organization-store'
 import type { OrchestrationDb } from '../runtime/orchestration/db/orchestration-db'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 
@@ -46,14 +47,14 @@ export function createBotChatPinLookup(
   }
 }
 
-/** The bot's pinned chats for a chats-tree read; an unreadable table shows none pinned. */
-export function pinnedBotChatsForRead(
+/** The bot's pinned and mail-opened chats for a chats-tree read; an unreadable table shows none. */
+export function botChatPlacementsForRead(
   db: () => OrchestrationDb,
   botId: string
-): ReadonlySet<string> {
+): BotChatPlacements {
   try {
-    return db().listPinnedBotChats(botId)
+    return db().listBotChatPlacements(botId)
   } catch {
-    return new Set()
+    return { pinned: new Set(), openedByMail: new Set() }
   }
 }

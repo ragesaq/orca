@@ -1,4 +1,4 @@
-// How the owner organizes a bot's chats in the sidebar: pins now. Keyed by the chat's /clear root, so a
+// How a bot's chats are organized in the sidebar: the owner's pins, and the chats mail opened. Keyed by the chat's /clear root, so a
 // cleared chat keeps its place. `orchestration reset` never touches it: it is the owner's sidebar
 // organization, not orchestration work; deleting the bot removes it.
 import type { OrchestrationDb } from '../orchestration-db'
@@ -58,6 +58,50 @@ export function listPinnedBotChats(this: OrchestrationDb, botId: string): Set<st
   return new Set(rows.map((row) => row.session_id))
 }
 
+/** Marks a chat another agent's mail opened, by its /clear root: it lists under the bot's Tasks. */
+export function markBotChatOpenedByMail(
+  this: OrchestrationDb,
+  botId: string,
+  sessionId: string,
+  now: number
+): void {
+  this.db
+    .prepare(
+      `INSERT INTO bot_chat_placements (session_id, bot_id, opened_by_mail, folder_id, updated_at)
+         VALUES (?, ?, 1, 'tasks', ?)
+       ON CONFLICT(session_id) DO UPDATE SET bot_id = excluded.bot_id, opened_by_mail = 1,
+         folder_id = COALESCE(bot_chat_placements.folder_id, excluded.folder_id),
+         updated_at = excluded.updated_at`
+    )
+    .run(sessionId, botId, now)
+}
+
+export type BotChatPlacements = { pinned: Set<string>; openedByMail: Set<string> }
+
+/** The bot's pinned and mail-opened chats by /clear root, in one read. */
+export function listBotChatPlacements(this: OrchestrationDb, botId: string): BotChatPlacements {
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the columns are TEXT, INTEGER NULL and INTEGER.
+  const rows = this.db
+    .prepare(
+      `SELECT session_id, pinned_at, opened_by_mail FROM bot_chat_placements
+         WHERE bot_id = ? AND (pinned_at IS NOT NULL OR opened_by_mail = 1)`
+    )
+    .all(botId) as { session_id: string; pinned_at: number | null; opened_by_mail: number }[]
+  return {
+    pinned: new Set(rows.flatMap((row) => (row.pinned_at !== null ? [row.session_id] : []))),
+    openedByMail: new Set(rows.flatMap((row) => (row.opened_by_mail === 1 ? [row.session_id] : [])))
+  }
+}
+
+/** Whether mail opened the chat with this /clear root. */
+export function isBotChatOpenedByMail(this: OrchestrationDb, sessionId: string): boolean {
+  return (
+    this.db
+      .prepare('SELECT 1 FROM bot_chat_placements WHERE session_id = ? AND opened_by_mail = 1')
+      .get(sessionId) !== undefined
+  )
+}
+
 /** Whether any of `sessionIds` (a chat's root, live session and asked id) is a pinned chat of the bot. */
 export function isBotChatPinned(
   this: OrchestrationDb,
@@ -96,6 +140,9 @@ export function deleteBotChatOrganization(
 export type BotChatOrganizationMethods = {
   setBotChatPinned: typeof setBotChatPinned
   listPinnedBotChats: typeof listPinnedBotChats
+  markBotChatOpenedByMail: typeof markBotChatOpenedByMail
+  listBotChatPlacements: typeof listBotChatPlacements
+  isBotChatOpenedByMail: typeof isBotChatOpenedByMail
   isBotChatPinned: typeof isBotChatPinned
   deleteBotChatOrganization: typeof deleteBotChatOrganization
 }
@@ -104,6 +151,9 @@ export function attachBotChatOrganizationStore(ctor: { prototype: object }): voi
   Object.assign(ctor.prototype, {
     setBotChatPinned,
     listPinnedBotChats,
+    markBotChatOpenedByMail,
+    listBotChatPlacements,
+    isBotChatOpenedByMail,
     isBotChatPinned,
     deleteBotChatOrganization
   })

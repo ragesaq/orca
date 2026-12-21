@@ -192,13 +192,16 @@ export function botShareReachesSession(
 /** Whose empty chat New chat may open again: one that acts for its opener alone, since reopening
  *  it keeps acting for whom it was made. For the owner (and a view of his list), his own or one Orca
  *  never recorded (chats from before records were kept); for a teammate, theirs alone. Never one
- *  started in someone else's list. */
+ *  started in someone else's list, and never one another agent's mail opened. */
 export function emptyChatReusableBy(
   sources: BotConversationActsForSources,
   scope: BotShareCallerScope | null
 ): (chatId: string) => boolean {
   const teammate = scope && !scope.viewsOwnerList ? scope.accountId : null
   return (chatId) => {
+    if (openedByMail(sources, chatId)) {
+      return false
+    }
     const recorded = readBotConversationActsFor(sources, chatId)
     // One started in another person's list stays there: New chat in their own never reopens it.
     if (recorded?.listHolder !== undefined) {
@@ -208,6 +211,15 @@ export function emptyChatReusableBy(
       return recorded !== undefined && soleTeammateOfActsFor(recorded.actsFor) === teammate
     }
     return !recorded || actsForOwner(recorded.actsFor)
+  }
+}
+
+/** Whether mail opened the chat; an unreadable table reads as yes, so New chat starts a fresh one. */
+function openedByMail(sources: BotConversationActsForSources, chatId: string): boolean {
+  try {
+    return sources.getExistingOrchestrationDb()?.isBotChatOpenedByMail(chatId) ?? false
+  } catch {
+    return true
   }
 }
 

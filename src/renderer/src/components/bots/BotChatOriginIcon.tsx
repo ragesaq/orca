@@ -1,6 +1,6 @@
 // A bot chat's row glyphs, the same in the Activity panel and the sidebar; never the bot's picture.
 import type { ComponentType } from 'react'
-import { CalendarClock, House, MessageSquare, Pin } from 'lucide-react'
+import { CalendarClock, ClipboardList, House, MessageSquare, Pin } from 'lucide-react'
 import { GaugeMaxIcon } from '@/components/icons/GaugeMaxIcon'
 import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinner'
 import { StateIndicatorTooltip } from '@/components/agent/status/StateIndicatorTooltip'
@@ -23,12 +23,23 @@ function knownOrigin(origin: BotChatOrigin): BotChatOrigin {
   return Object.hasOwn(ORIGIN_ICONS, origin) ? origin : 'side'
 }
 
-type ChatKind = Pick<BotChatTreeChat, 'origin' | 'homeOf'>
+type ChatKind = Pick<BotChatTreeChat, 'origin' | 'homeOf' | 'openedByMail'>
 
-function useChatKindLabel({ origin, homeOf }: ChatKind): string {
+/** A side chat another agent's mail opened: it lists under the bot's Tasks. */
+function isTaskChat({ origin, openedByMail }: ChatKind): boolean {
+  return knownOrigin(origin) === 'side' && openedByMail === true
+}
+
+/** The glyph of the bot's Tasks: its folder header and every chat in it. */
+export const BotChatTaskIcon = ClipboardList
+
+function useChatKindLabel({ origin, homeOf, openedByMail }: ChatKind): string {
   const t = useTranslate()
   if (homeOf) {
     return t('bots.chats.personHome', '{{name}}’s Home', { name: homeOf })
+  }
+  if (isTaskChat({ origin, openedByMail })) {
+    return t('bots.chats.kindTask', 'Task chat')
   }
   const kind = knownOrigin(origin)
   switch (kind) {
@@ -66,7 +77,7 @@ function useBotChatStateLabel(live: BotChatTreeChat['live']): string | null {
 
 /** A chat row's spoken name: title · kind · pinned · state, the kind skipped when the title already says it. */
 export function useBotChatLabel(
-  chat: Pick<BotChatTreeChat, 'origin' | 'live' | 'homeOf' | 'pinned'>,
+  chat: Pick<BotChatTreeChat, 'origin' | 'live' | 'homeOf' | 'pinned' | 'openedByMail'>,
   title: string
 ): string {
   const t = useTranslate()
@@ -96,7 +107,7 @@ export function BotChatStatusSlot({
   stop = null,
   onClick
 }: {
-  chat: Pick<BotChatTreeChat, 'origin' | 'live' | 'homeOf'>
+  chat: Pick<BotChatTreeChat, 'origin' | 'live' | 'homeOf' | 'openedByMail'>
   className?: string
   iconClassName?: string
   /** Stopped on its usage limit while quiet: the corner shows the stopped mark. */
@@ -109,7 +120,9 @@ export function BotChatStatusSlot({
   const stopped = liveState === null && stop !== null
   const state = stopped ? usageLimitStopTip(t, stop) : liveState
   // Another person's Home Chat draws a house, as the viewer's own does; unknown origins fall back to MessageSquare.
-  const Icon = ORIGIN_ICONS[chat.homeOf ? 'home' : knownOrigin(chat.origin)]
+  const Icon = isTaskChat(chat)
+    ? BotChatTaskIcon
+    : ORIGIN_ICONS[chat.homeOf ? 'home' : knownOrigin(chat.origin)]
   return (
     <StateIndicatorTooltip label={state ? `${kind} · ${state}` : kind}>
       {/* The row's label carries kind and state. */}

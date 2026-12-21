@@ -298,7 +298,7 @@ describe('a teammate’s search of the work under their Home not made yet', () =
 })
 
 describe('the owner and a teammate reading his tree search the same tree read', () => {
-  const ownerOnly = { pinned: true, unseen: true } as const
+  const ownerOnly = { pinned: true, unseen: true, openedByMail: true } as const
   const treeRead = () => {
     const chats = [chat('side', { title: 'deploy notes', tab: true, ...ownerOnly })]
     const tree = buildBotChatTree({ chats, placed: [], workers: new Map() })

@@ -60,6 +60,27 @@ export function findFoldedRevealChatId(
   )?.chat.chatId
 }
 
+/** Whether a reveal request names one of these chats, or a worker line under one. */
+export function revealTargetsAnyChat(
+  chats: readonly BotSidebarChatView<Worktree>[],
+  reveal: BotsRevealRequest | null
+): boolean {
+  if (!reveal || reveal.target.hostDown) {
+    return false
+  }
+  const { chatId, worker } = reveal.target
+  const identity = worker
+    ? worker.ancestors[0]
+      ? getWorktreeHostIdentity(worker.ancestors[0])
+      : worker.identity
+    : null
+  return chats.some(
+    ({ chat, lines }) =>
+      (chatId !== undefined && (chat.chatId === chatId || chat.liveSessionId === chatId)) ||
+      (identity !== null && lines.some((line) => getWorktreeHostIdentity(line) === identity))
+  )
+}
+
 /** Chat + root/ancestor line ids a live reveal request holds open against older-chat folding. */
 export function toRevealHeld(
   reveal: BotsRevealRequest | null

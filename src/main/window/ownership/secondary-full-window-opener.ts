@@ -63,7 +63,7 @@ export function seedAndResolveNewSecondaryWindowBounds(params: {
     params
   const snapshotUI = nativeSettings
     ? snapshotWindowChromeUIState(nativeSettings.getUI())
-    : { collapsedGroups: [], botChatFolds: {} }
+    : { collapsedGroups: [], botChatFolds: {}, botChatFolderFolds: {} }
   const baseUI =
     claims && claims.length > 0
       ? seedMovedBotsFoldState({

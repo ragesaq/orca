@@ -62,7 +62,7 @@ export function hostChatId(chatId: string, person: BotHomeOf): string {
       : chatId
 }
 
-/** A row as this viewer gets it. The host's tabs, read marks, thread marks and sidebar pins are the
+/** A row as this viewer gets it. The host's tabs, read marks, thread marks and sidebar placements are the
  *  owner's (rule 6), so none goes to a teammate: their tabs are their own (`withViewerChatTabs`), and
  *  their desktop reads unread against its own acks of `turnDone`. */
 function wireChat(
@@ -77,6 +77,7 @@ function wireChat(
     unseen: _ownerSeen,
     pinned: _ownerPin,
     empty: _ownerEmpty,
+    openedByMail: _ownerTasks,
     ...theirs
   } = chat
   return { ...theirs, unread: false }
