@@ -37,6 +37,7 @@ import {
 } from '../../native-chat/agent-session-wire/recovery/structured-agent-session-usage-limit-disposition'
 import { readBotOrchestrationSnapshot } from './workspace-cleanup-bot-orchestration'
 import { createBotUsageLimitHoldChecker } from './workspace-cleanup-bot-usage-limit'
+import { installRealWorkerThreadChildProcesses } from '../../worker-thread-child-process/worker-thread-child-process-real.test-fixtures'
 import { collectWorkspaceCleanupWorkspaces } from './workspace-cleanup-run-evidence'
 import { decideWorkspaceCleanups } from './workspace-cleanup-removal-step'
 
@@ -84,7 +85,8 @@ function createFeatureWorktree(branch: string): {
 } {
   const root = makeTempDir('orca-bot-safety-')
   const repoPath = join(root, 'repo')
-  const worktreePath = join(root, 'wt-bot')
+  // Git lists checkouts with forward slashes on Windows, and a worktree's id carries that path.
+  const worktreePath = join(root, 'wt-bot').replaceAll('\\', '/')
   execFileSync('git', ['init', '-b', 'main', repoPath], { encoding: 'utf8', env: testGitEnv() })
   writeFileSync(join(repoPath, 'README.md'), 'init\n')
   git(repoPath, ['add', 'README.md'])
@@ -156,6 +158,8 @@ afterEach(() => {
 })
 
 describe('bot worktree auto-cleanup mandatory safety invariants', () => {
+  installRealWorkerThreadChildProcesses()
+
   it('Safety #2: never bypasses fail-closed protections for shared-folder members on SQLITE_CORRUPT', async () => {
     const { repo, worktreePath, worktreeId, headOid } =
       createFeatureWorktree('bot/shared-folder-wt')

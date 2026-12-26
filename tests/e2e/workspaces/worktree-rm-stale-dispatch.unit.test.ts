@@ -89,7 +89,8 @@ async function setupFixture() {
   })
 
   const addWorktree = (name: string, parentDir = testState.dir) => {
-    const path = join(parentDir, name)
+    // Git lists checkouts with forward slashes on Windows, and a worktree's id carries that path.
+    const path = join(parentDir, name).replaceAll('\\', '/')
     git('worktree', 'add', '-qb', name, path)
     const id = composeWorktreeId(repo.id, path)
     store.setWorktreeMeta(hostWorktreeTarget({ id, hostId: 'local' }), { instanceId: name })
