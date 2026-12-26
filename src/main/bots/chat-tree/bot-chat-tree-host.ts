@@ -39,6 +39,7 @@ import {
   partitionWorkerChats,
   resolveVisibleWorkspaceOriginChats
 } from '../workspaces/bot-workspace-origin-chats'
+import type { BotChatOrganizationHost } from '../chat-organization/bot-chat-organization-host'
 import type { BotChatTreeParams } from '../../../shared/rpc-contract/bots-params'
 import type { Bot } from '../../../shared/bot-types'
 import { chatPaneKey } from '../../../shared/agent-session/view/structured-agent-session-projection'
@@ -62,6 +63,8 @@ export type BotChatTreeHost = BotActivityHost & {
   pairedServerCards?: (botId: string) => boolean
   /** Whose Home a chat's work falls back to once it closes; the owner's without it. */
   homeOfChat?: (bot: Bot, chatId: string) => BotHomeOf
+  /** What the owner set on the bot's chats, read fresh so a pin shows on the next read. */
+  chatOrganization?: Pick<BotChatOrganizationHost, 'placements'>
   /** Whether the user deleted the chat this session was part of. */
   chatDeleted?: (sessionId: string) => boolean
 }
@@ -145,6 +148,7 @@ export async function readBotChatTreeParts(
   const handedWorkspaces =
     (params.chatId === undefined && (await host.handedWorktreeIds?.(bot).catch(() => null))) ||
     new Set<string>()
+  const placements = await host.chatOrganization?.placements(bot.id)
   const statusRows = host.statusRows()
   const rowByPaneKey = botStatusRowsByPaneKey(host, statusRows, handedWorkspaces)
   // A thread the bot started on its own is new until first opened anywhere (opening marks its link);
@@ -160,7 +164,8 @@ export async function readBotChatTreeParts(
       inputs.links.flatMap((link) =>
         link.bot?.kind === 'bot' && link.seenAt === null ? [rootOf(link.sessionId)] : []
       )
-    )
+    ),
+    placements
   })
   const homeOfChat = host.homeOfChat
   const everyPlaced = placeBotChatDispatches(
@@ -305,6 +310,7 @@ export function runtimeBotChatTreeHost(
     workerCache: runtime.botChatTreeWorkers,
     pairedServerCards: (botId) => hasPairedServerCards(runtime.getOrchestrationDb(), botId),
     homeOfChat: (bot, chatId) => botHomeOfChat(runtime, bot, chatId),
+    chatOrganization: runtime.botChatOrganization,
     chatDeleted: (sessionId) =>
       getStructuredAgentSessionHost()?.deps.store.deletedChats.hasSession(sessionId) ?? false,
     ...botNewChatOptions(() => runtime.requireStore().getSettings())

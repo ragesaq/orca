@@ -780,6 +780,7 @@
     "bots.chats.adoptContinuedHome",
     "bots.chats.close",
     "bots.chats.open",
+    "bots.chats.organize",
     "bots.chats.seen",
     "bots.chats.unseen",
     "bots.composio.removeKey",

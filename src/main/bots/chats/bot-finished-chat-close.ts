@@ -83,6 +83,13 @@ export function isThreadLinkedChat(
   return false
 }
 
+/** Whether the owner's pin, or not knowing yet if there is one, keeps the chat `ids` name open. */
+export const botChatKeptOpen = (
+  runtime: OrcaRuntimeService,
+  botId: string,
+  ids: readonly string[]
+): boolean => runtime.botChatOrganization?.keepsOpen(botId, ids) ?? false
+
 export type CloseableBotChat = {
   sessionId: OrcaSessionId
   lastActivityAt: number
@@ -92,8 +99,8 @@ export type CloseableBotChat = {
 }
 
 /** The tabless side chat running `chatId` in the bot's home on this host, unless it is a
- *  Home Chat, group member, protected background run or
- *  thread-linked chat. */
+ *  Home Chat, group member, protected background run, pinned or
+ *  thread-linked chat. A pin holds for every `why`. */
 export function closeableBotChat(
   runtime: OrcaRuntimeService,
   host: StructuredAgentSessionHost,
@@ -123,7 +130,8 @@ export function closeableBotChat(
     !botOfHomeWorkspace([bot], record.location.workspaceId) ||
     (backgroundRun &&
       (why !== 'quiet' || isProtectedBackgroundRun(runtime.lookAround, bot.id, record, chatIds))) ||
-    isHeldInChatTab(host.deps.store, sessionId, runtime, teammateTabs)
+    isHeldInChatTab(host.deps.store, sessionId, runtime, teammateTabs) ||
+    botChatKeptOpen(runtime, bot.id, chatIds)
   ) {
     return null
   }
@@ -185,6 +193,7 @@ export async function closeFinishedBotChat(
   if (!host || host.deps.store.readOnly || !isOrcaSessionId(chatId)) {
     return false
   }
+  await runtime.botChatOrganization?.ready()
   const bot = runtime.bots.list().find((entry) => entry.id === botId)
   if (!bot) {
     return false
@@ -263,6 +272,8 @@ export async function closeIdleFinishedChat(
       (!backgroundRun ||
         !isProtectedBackgroundRun(runtime.lookAround, bot.id, live.record, chatIds)) &&
       runtime.botItems?.itemWrites?.value === itemsRev &&
+      // A pin made during the reads above keeps the chat.
+      !botChatKeptOpen(runtime, bot.id, chatIds) &&
       !isThreadLinkedChat(runtime, chatIds) &&
       sideChatOwesNothingSync(runtime, bot.id, fromIds, matchIds)
     )

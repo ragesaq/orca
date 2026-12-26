@@ -192,6 +192,7 @@ import {
   BotRemoteOfferReserve,
   BotRemoteOfferSubmit
 } from './bot-remote-offer-params'
+import { BotChatsOrganize } from './bots-chat-organization-params'
 import {
   ComposioApp,
   ComposioApps,
@@ -1538,6 +1539,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.chats.adoptContinuedHome': BotChatAdoptContinuedHome,
   'bots.chats.close': BotChatsClose,
   'bots.chats.open': BotChatOpen,
+  'bots.chats.organize': BotChatsOrganize,
   'bots.chats.own': BotChatsOwn,
   'bots.chats.search': BotChatSearch,
   'bots.chats.seen': BotChatsSeen,

@@ -3,6 +3,7 @@
 import type { AgentStatusIpcPayload } from '../../../shared/agent-status/contracts/agent-status-ipc-payload'
 import type { BotChatHostFacts } from '../../../shared/bots/chat-tree/bot-chat-tree-model'
 import type { BotChatBaseChat, BotChatInputs } from './bot-chat-tree-base'
+import type { BotChatPlacements } from '../chat-organization/bot-chat-organization-host'
 import { chatLive, terminalRunChats, type BotChatUnread } from './bot-chat-tree-rows'
 
 /** The base's chats as a read shows them: each with its live status, tab, read state and seen mark,
@@ -17,6 +18,8 @@ export function overlayBotChats(
     tabTitles: ReadonlyMap<string, string>
     tabbed: ReadonlySet<string>
     unseen: ReadonlySet<string>
+    /** What the owner set on the bot's chats. */
+    placements: BotChatPlacements | undefined
   }
 ): BotChatHostFacts[] {
   const shown = chats.filter((chat) => !chat.empty || live.tabbed.has(chat.chatId))
@@ -40,7 +43,9 @@ export function overlayBotChats(
         ...(chat.closed ? { closedAt: chat.lastActiveAt } : {}),
         ...(chat.preview ? { preview: chat.preview } : {}),
         tab: live.tabbed.has(chat.chatId),
-        ...(live.unseen.has(chat.chatId) ? { unseen: true } : {})
+        ...(live.unseen.has(chat.chatId) ? { unseen: true } : {}),
+        ...(live.placements?.get(chat.chatId)?.pinned ? { pinned: true as const } : {}),
+        ...(chat.empty ? { empty: true as const } : {})
       }
     }),
     ...terminalRunChats(inputs.runs, inputs.automationById, live.rowByPaneKey)

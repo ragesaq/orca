@@ -26,6 +26,7 @@ import type { BotShareDownloadPolicy } from '../bots/sharing/bot-share-receive'
 import type { BotShareService } from '../bots/sharing/bot-share-service'
 import { LazyBotShareServices, type BotShareClientSource } from './orca-runtime-bot-shares'
 import { runtimeBotWork, type BotWorkRuntime } from '../bots/work/bot-work-runtime'
+import { BotChatOrganizationHost } from '../bots/chat-organization/bot-chat-organization-host'
 import { BotsDbWorkerClient } from '../bots/db-worker/bots-db-worker-client'
 import { profileAccountUserId } from '../orca-profiles/profile-account-user-id'
 import { getProfileUserDataPath } from '../orca-profiles/profile-storage-paths'
@@ -157,6 +158,7 @@ export abstract class OrcaRuntimeWithBots extends RuntimeWorkspaceCommands {
       this.lookAround.forget(botId)
       this.unsettledBotSessions.forget(botId)
       void this.botWork.forgetBot(botId)
+      void this.botChatOrganization.forgetBot(botId)
       await this.botItems.forgetBot(botId)
       this.bots.memory.removed(botId)
       const salvage = hostSalvageStore()
@@ -261,6 +263,9 @@ export abstract class OrcaRuntimeWithBots extends RuntimeWorkspaceCommands {
 
   /** Which worker each bot conversation's code work went to. */
   readonly botWork = runtimeBotWork(this.botWorkRuntime, this.botsDb)
+
+  /** The owner's sidebar pins on bot chats. */
+  readonly botChatOrganization = new BotChatOrganizationHost(this.botsDb)
 
   private readonly botJournal = journaledItemsNotice(this, (scope) =>
     this.botChangeNotices.changed(scope)
