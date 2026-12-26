@@ -4,6 +4,11 @@ import { parentPort } from 'node:worker_threads'
 import { BotItemError } from '../items/bot-item-error'
 import { callBotItemsOp, isBotItemsOp } from '../items/bot-items-ops'
 import { BotItemsStore } from '../items/bot-items-store'
+import {
+  callBotChatOrganizationOp,
+  isBotChatOrganizationOp
+} from '../chat-organization/bot-chat-organization-ops'
+import { BotChatOrganizationStore } from '../chat-organization/bot-chat-organization-store'
 import { callBotWorkOp, isBotWorkOp } from '../work/bot-work-ops'
 import {
   BOT_WORK_CLOSED_RETENTION_MS,
@@ -74,11 +79,24 @@ function openWork(path: string): OpenStore {
   }
 }
 
+function openChatOrganization(path: string): OpenStore {
+  const store = BotChatOrganizationStore.open(path)
+  return {
+    call: (op, args) =>
+      isBotChatOrganizationOp(op)
+        ? { found: true, value: callBotChatOrganizationOp(store, op, args) }
+        : { found: false },
+    shrinkMemory: () => store.shrinkMemory(),
+    dispose: () => store.dispose()
+  }
+}
+
 /** Each store this worker hosts, by the name requests carry. */
 const STORES: Record<BotsDbStoreName, (path: string, slackIntentsEnabled?: boolean) => OpenStore> =
   {
     items: openItems,
-    work: openWork
+    work: openWork,
+    chatOrganization: openChatOrganization
   }
 
 const opened = new Map<string, OpenStore>()

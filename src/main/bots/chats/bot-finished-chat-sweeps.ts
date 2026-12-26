@@ -16,6 +16,7 @@ import {
   conversationRecordReader
 } from '../../runtime/orchestration/addressing/session-lineage/structured-session-lineage'
 import {
+  botChatKeptOpen,
   botChatLastActivityAt,
   closeableBotChat,
   closeFinishedBotChat,
@@ -123,12 +124,13 @@ async function finishedBotChatsByLastUse(
       }
       continue
     }
+    const ids = [...new Set([lineageRootOf(sessionId), sessionId])]
+    // A pinned chat never closes, so it never takes a slot of the bound.
+    if (botChatKeptOpen(runtime, bot.id, ids)) {
+      continue
+    }
     const chats = chatsByBot.get(bot) ?? []
-    chats.push({
-      sessionId,
-      ids: [...new Set([lineageRootOf(sessionId), sessionId])],
-      lastActivityAt
-    })
+    chats.push({ sessionId, ids, lastActivityAt })
     chatsByBot.set(bot, chats)
   }
   const itemsStore =
@@ -178,6 +180,7 @@ export async function closeFinishedBotChatsOnStart(
   if (!host || host.deps.store.readOnly) {
     return 0
   }
+  await runtime.botChatOrganization?.ready()
   const bots = runtime.bots.list()
   const orphans = createOrphanSweeper(runtime, bots, botsRoot)
   const teammateTabs = runtime.teammateChatTabSessionIds?.()
@@ -241,10 +244,12 @@ export async function closeQuietBotChats(
   if (!host || host.deps.store.readOnly) {
     return 0
   }
+  await runtime.botChatOrganization?.ready()
   const bots = runtime.bots.list()
   const store = host.deps.store
   const currentTime = now ?? hostNow(host)
   const chatOf = botHomeChatOf(store, bots)
+  const lineageRootOf = createCanonicalOrcaSessionResolver(conversationRecordReader(store))
   const orphans = createOrphanSweeper(runtime, bots, botsRoot)
   const teammateTabs = runtime.teammateChatTabSessionIds?.()
   const openIds = openSessionIds(store)
@@ -261,7 +266,9 @@ export async function closeQuietBotChats(
       !found ||
       currentTime - botChatLastActivityAt(found.record) < QUIET_BOT_CHAT_CLOSE_MS ||
       isHeldInChatTab(store, found.sessionId, runtime, teammateTabs) ||
-      (!found.bot && !orphans.isCandidate(found.record))
+      (!found.bot && !orphans.isCandidate(found.record)) ||
+      (found.bot &&
+        botChatKeptOpen(runtime, found.bot.id, [lineageRootOf(found.sessionId), found.sessionId]))
     ) {
       continue
     }

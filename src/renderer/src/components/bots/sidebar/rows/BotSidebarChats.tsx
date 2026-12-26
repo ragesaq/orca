@@ -16,7 +16,7 @@ import {
 import { buildBotSidebarTree, type BotSidebarChatView } from '#shared/bots/sidebar/bot-sidebar-tree'
 import type { Worktree } from '#shared/worktree/types'
 import { useBotWorkerLines, type BotWorkerLines } from '../../work/use-bot-worker-lines'
-import { BotChatStatusSlot } from '../../chats/BotChatOriginIcon'
+import { BotChatPinnedMark, BotChatStatusSlot } from '../../chats/BotChatOriginIcon'
 import { BotWorkerPaging } from '../../work/BotWorkerPaging'
 import { useBotChatPress } from '../../chat-tree/BotChatRowControls'
 import { useConfirmedBotOthersWorkScope } from '@/lib/bot-own-work'
@@ -399,6 +399,7 @@ function BotSidebarChat({
             >
               {title}
             </span>
+            {chat.pinned ? <BotChatPinnedMark /> : null}
           </BotRowText>
         </div>
       </BotChatContextMenu>

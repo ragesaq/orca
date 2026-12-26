@@ -181,11 +181,14 @@ export function botChatMoreMatchesNote(t: Translate, count: number): string {
 
 /** A host's search answer as rows: each chat, and the workers that hit when the chat itself didn't.
  *  Only the answer shows, shaped as the list is (`botOwnChatTree`): a group room session's matched
- *  workers sit under Home Chat. With no Home in the answer, the list's `home` lends only its header. */
+ *  workers sit under Home Chat. With no Home in the answer, the list's Home lends only its header. The
+ *  answer outlives the owner's changes, so each chat takes its pin from `listed`. */
 export function botChatSearchHits(
   result: BotChatSearchResult,
-  home: BotChatTreeChat | null = null
+  listed: readonly BotChatTreeChat[]
 ): BotChatSearchHit[] {
+  const home = listed.find((chat) => chat.origin === 'home' && !chat.closed)
+  const listedById = new Map(listed.map((chat) => [chat.chatId, chat]))
   const answerHome = result.chats.find((chat) => chat.origin === 'home' && !chat.closed)
   const roomHit = result.matches.some((match) => isBotGroupMemberSession(match.chatId))
   const header =
@@ -219,7 +222,11 @@ export function botChatSearchHits(
   }
   return [...hits].flatMap(([chatId, matches]) => {
     const chat = byId.get(chatId)
-    return chat ? [{ chat, matches }] : []
+    if (!chat) {
+      return []
+    }
+    const { pinned } = listedById.get(chatId) ?? chat
+    return [{ chat: { ...chat, pinned }, matches }]
   })
 }
 

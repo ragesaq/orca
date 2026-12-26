@@ -72,12 +72,7 @@ export function createBotChatSearchHook({
       }
       // The last answer stays up while the next is asked, so rows don't blank between keys.
       return {
-        hits: answer
-          ? botChatSearchHits(
-              answer.result,
-              chats.find((chat) => chat.origin === 'home' && !chat.closed) ?? null
-            )
-          : [],
+        hits: answer ? botChatSearchHits(answer.result, chats) : [],
         more: answer?.result.more ?? 0,
         pending,
         failed: false,
