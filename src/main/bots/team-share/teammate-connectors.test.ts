@@ -12,10 +12,13 @@ import { loadAllRpcMethods } from '../../runtime/rpc/methods/rpc-method-registry
 import { composioBotsOf } from '../../runtime/rpc/methods/bots-composio'
 import { botShareCallerScopeOf } from '../../runtime/rpc/server/pairing/device-principal'
 import type { BotShareDevice } from '../../runtime/rpc/server/pairing/bot-share-device-store'
+import type { BotsDbWorkerClient } from '../db-worker/bots-db-worker-client'
+import { closeBotsDbStores } from '../db-worker/bots-db-worker-entry'
 import type * as BotToolsHost from '../tools/bot-tools-host'
 import type * as BotToolsFile from '../tools/bot-tools-file'
 import type * as setupHomes from '../../composio/composio-setup-homes'
 import { makeTestBot } from '../core/bot.test-fixture'
+import { inProcessBotsDbWorkerClient } from '../work/bot-work-worker.test-fixture'
 import { ownerWindowProbe } from './owner-window-probe.test-support'
 
 const ALL_RPC_METHODS = await loadAllRpcMethods()
@@ -82,6 +85,13 @@ const device: BotShareDevice = {
 }
 const TEAMMATE = botShareCallerScopeOf(device, [BOTS_SHARE_WORKSPACES_CAPABILITY])
 
+let botsDb: BotsDbWorkerClient
+class ConnectorsRuntime extends OrcaRuntimeService {
+  protected override createBotsDbWorkerClient(): BotsDbWorkerClient {
+    return (botsDb = inProcessBotsDbWorkerClient())
+  }
+}
+
 let runtime: OrcaRuntimeService
 let dispatcher: RpcDispatcher
 
@@ -92,7 +102,7 @@ function fake<T>(value: unknown): T {
 }
 
 beforeEach(() => {
-  runtime = new OrcaRuntimeService(fake({ getBots: () => [AGENT], getSettings: () => ({}) }))
+  runtime = new ConnectorsRuntime(fake({ getBots: () => [AGENT], getSettings: () => ({}) }))
   vi.spyOn(runtime.bots, 'list').mockReturnValue([AGENT])
   const composio = composioBotsOf(runtime)
   vi.spyOn(composio, 'connections').mockResolvedValue({
@@ -103,7 +113,12 @@ beforeEach(() => {
   dispatcher = new RpcDispatcher({ runtime, methods: ALL_RPC_METHODS })
 })
 
-afterEach(() => {
+afterEach(async () => {
+  // Windows can't remove the suite's data folder while bot-items.sqlite is open; a call already
+  // posted runs on the next immediate and would reopen it.
+  botsDb.dispose()
+  await new Promise((resolve) => setImmediate(resolve))
+  closeBotsDbStores()
   vi.restoreAllMocks()
 })
 
