@@ -140,20 +140,24 @@ export function applyOwnershipSnapshot(next: WindowOwnershipSnapshot): void {
         )
     )
   const state = useAppStore.getState()
-  const stale = chatFoldsOf(state.botChatFolds, (from) => from !== undefined)
+  const arrivingFolds = (field: 'botChatFolds' | 'botChatFolderFolds') => {
+    const stale = chatFoldsOf(state[field], (from) => from !== undefined)
+    return Object.assign(
+      Object.fromEntries(Object.entries(state[field]).filter(([key]) => !(key in stale))),
+      ...Object.entries(foldsByWindow).map(([window, folds]) =>
+        chatFoldsOf(folds[field], (from) => from === window)
+      )
+    )
+  }
   const collapsedGroups = new Set([
     ...[...state.collapsedGroups].filter((key) => !arrived.has(key)),
     ...[...folded].filter((key) => !isMainWindow() || !key.startsWith(BOT_FOLDER_FOLD_PREFIX))
   ])
-  const botChatFolds = Object.assign(
-    Object.fromEntries(Object.entries(state.botChatFolds).filter(([key]) => !(key in stale))),
-    ...Object.entries(foldsByWindow).map(([window, folds]) =>
-      chatFoldsOf(folds.botChatFolds, (from) => from === window)
-    )
-  )
-  useAppStore.setState({ collapsedGroups, botChatFolds })
+  const botChatFolds = arrivingFolds('botChatFolds')
+  const botChatFolderFolds = arrivingFolds('botChatFolderFolds')
+  useAppStore.setState({ collapsedGroups, botChatFolds, botChatFolderFolds })
   void window.api.ui
-    .set({ collapsedGroups: [...collapsedGroups], botChatFolds })
+    .set({ collapsedGroups: [...collapsedGroups], botChatFolds, botChatFolderFolds })
     .catch(console.error)
   if (isMainWindow()) {
     void saveFolders((layout) => {

@@ -7,6 +7,7 @@ import {
   BellOff,
   BellRing,
   Copy,
+  FolderPlus,
   Pause,
   Pencil,
   Play,
@@ -40,6 +41,7 @@ import type { FolderWorkspace } from '../../../../../../shared/folder-workspaces
 import { folderWorkspaceKey } from '../../../../../../shared/workspace/identity/workspace-scope'
 import { copyPathText } from '@/lib/clipboard/copy-path-text'
 import { botErrorMessage } from '../../core/bot-presentation'
+import { botOffersChatFolders, newBotChatFolder } from '../../chats/bot-chat-folders-client'
 import { openBotSettings } from '@/lib/bots/settings/bot-settings-open'
 import { useBotGroupDelete } from '../../groups/use-bot-group-delete'
 import { useDeleteBot } from '../../core/use-delete-bot'
@@ -136,6 +138,12 @@ export function BotRowMenuItems({
         {bot.paused ? <Play className="size-3.5" /> : <Pause className="size-3.5" />}
         {bot.paused ? t('bots.row.resume', 'Resume bot') : t('bots.row.pause', 'Pause bot')}
       </ContextMenuItem>
+      {botOffersChatFolders(bot) ? (
+        <ContextMenuItem disabled={offline} onSelect={() => newBotChatFolder(bot)}>
+          <FolderPlus className="size-3.5" />
+          {t('bots.chats.newChatFolder', 'New chat folder…')}
+        </ContextMenuItem>
+      ) : null}
       <ContextMenuSeparator />
       <ContextMenuItem onSelect={() => void copyPathText(home.folderPath)}>
         <Copy className="size-3.5" />

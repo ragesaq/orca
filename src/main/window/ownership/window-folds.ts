@@ -22,7 +22,8 @@ export function readWindowFolds(
       ...(ui?.collapsedGroups ?? []),
       ...folders.flatMap(({ id, folded }) => (folded ? [botFolderFoldKey(id)] : []))
     ],
-    botChatFolds: ui?.botChatFolds ?? {}
+    botChatFolds: ui?.botChatFolds ?? {},
+    botChatFolderFolds: ui?.botChatFolderFolds ?? {}
   }
 }
 
@@ -34,13 +35,21 @@ export function foldsForNewWindow(
 ): WindowFolds {
   const moving = claims.filter(({ kind }) => kind !== 'group')
   const moved = [...Map.groupBy(moving, sourceOf)].map(([windowKey, left]) => {
-    const { collapsedGroups, botChatFolds } = foldsOf(windowKey)
-    return { collapsedGroups, botChatFolds: pickBotChatFoldsForClaims(botChatFolds, left) }
+    const { collapsedGroups, botChatFolds, botChatFolderFolds } = foldsOf(windowKey)
+    return {
+      collapsedGroups,
+      botChatFolds: pickBotChatFoldsForClaims(botChatFolds, left),
+      botChatFolderFolds: pickBotChatFoldsForClaims(botChatFolderFolds, left)
+    }
   })
   return {
     collapsedGroups: [...new Set(moved.flatMap(({ collapsedGroups }) => collapsedGroups))].filter(
       (key) => !isWholeListGroupKey(key)
     ),
-    botChatFolds: Object.assign({}, ...moved.map(({ botChatFolds }) => botChatFolds))
+    botChatFolds: Object.assign({}, ...moved.map(({ botChatFolds }) => botChatFolds)),
+    botChatFolderFolds: Object.assign(
+      {},
+      ...moved.map(({ botChatFolderFolds }) => botChatFolderFolds)
+    )
   }
 }

@@ -7,6 +7,7 @@ import type { ExecutionHostId } from '#shared/execution-host/execution-host'
 import type { BotChangeNotices } from '../../bots/core/bot-change-notices'
 import type { BotController } from '../../bots/core/bot-controller'
 import type { WiredBot } from '../../bots/chats/bot-structured-session-wiring'
+import type { BotChatOrganizationHost } from '../../bots/chat-organization/bot-chat-organization-host'
 import type { BotSessionHooks } from '../../bots/turns/bot-turn-ended'
 import type { BotChatTreeIndex } from '../../bots/chat-tree/bot-chat-tree-index'
 import type { BotChatTreeWorkerCache } from '../../bots/chat-tree/bot-chat-tree-worker-cache'
@@ -48,6 +49,8 @@ export type RuntimeBots = {
   /** Which worker each bot conversation's code work went to. */
   readonly botWork: BotWorkRecord
   readonly botItems: ReturnType<typeof runtimeBotItems>
+  /** The owner's sidebar folders for each bot's chats, and when a chat in one may close. */
+  readonly botChatOrganization: BotChatOrganizationHost
   readonly botItemDispatchHolds: {
     writeRevision: () => number
     readHeldDispatches: (dispatchIds: readonly string[]) => Promise<Set<string> | 'unverified'>

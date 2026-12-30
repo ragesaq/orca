@@ -1829,12 +1829,18 @@
       "resumeCount_other": "Resume {{count}} Bots"
     },
     "chats": {
+      "autoCloseDaysLabel_one": "Closes after {{count}} quiet day",
+      "autoCloseDaysLabel_other": "Closes after {{count}} quiet days",
+      "autoCloseDays_one": "After {{count}} day",
+      "autoCloseDays_other": "After {{count}} days",
       "moreMatches_one": "{{count}} more match. Search for more of a name to narrow it.",
       "moreMatches_other": "{{count}} more matches. Search for more of a name to narrow it.",
       "moreRuns_one": "{{count}} more run",
       "moreRuns_other": "{{count}} more runs",
       "showMoreWorkers_one": "Show {{count}} more worker",
-      "showMoreWorkers_other": "Show {{count}} more workers"
+      "showMoreWorkers_other": "Show {{count}} more workers",
+      "folderCount_one": "{{count}} chat",
+      "folderCount_other": "{{count}} chats"
     },
     "connectors": {
       "needYou_one": "{{count}} needs you",

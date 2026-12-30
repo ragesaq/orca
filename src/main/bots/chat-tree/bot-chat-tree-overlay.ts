@@ -18,6 +18,8 @@ export function overlayBotChats(
     tabTitles: ReadonlyMap<string, string>
     tabbed: ReadonlySet<string>
     unseen: ReadonlySet<string>
+    /** The folder the owner filed each chat in; absent at the top level. */
+    folderIdByChat: ReadonlyMap<string, string> | undefined
   }
 ): BotChatHostFacts[] {
   const shown = chats.filter((chat) => !chat.empty || live.tabbed.has(chat.chatId))
@@ -25,6 +27,7 @@ export function overlayBotChats(
     ...shown.map((chat): BotChatHostFacts => {
       const status = live.rowByPaneKey.get(chat.paneKey)
       const turnDoneAt = status?.state === 'done' ? agentAttentionTurnAt(status) : 0
+      const folderId = live.folderIdByChat?.get(chat.chatId)
       return {
         chatId: chat.chatId,
         ...(chat.whoseHome ? { whoseHome: chat.whoseHome } : {}),
@@ -40,7 +43,8 @@ export function overlayBotChats(
         ...(chat.closed ? { closedAt: chat.lastActiveAt } : {}),
         ...(chat.preview ? { preview: chat.preview } : {}),
         tab: live.tabbed.has(chat.chatId),
-        ...(live.unseen.has(chat.chatId) ? { unseen: true } : {})
+        ...(live.unseen.has(chat.chatId) ? { unseen: true } : {}),
+        ...(folderId ? { folderId } : {})
       }
     }),
     ...terminalRunChats(inputs.runs, inputs.automationById, live.rowByPaneKey)

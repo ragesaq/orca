@@ -3,7 +3,11 @@
 import type * as React from 'react'
 import type { BotChatTreeChat } from '../chat-tree/bot-chat-tree'
 import type { BotChatSearchResult } from './bot-chat-search'
-import { botChatSearchHits, type BotChatSearchState } from '../chat-tree/bot-chat-tree-view'
+import {
+  botChatSearchHits,
+  type BotChatSearchHit,
+  type BotChatSearchState
+} from '../chat-tree/bot-chat-tree-view'
 
 /** Typing pauses this long before the host is asked. */
 export const BOT_CHAT_SEARCH_DEBOUNCE_MS = 175
@@ -19,6 +23,18 @@ type Answer = {
 export type BotChatSearch = BotChatSearchState & {
   /** Asks again after a failed search. */
   retry: () => void
+}
+
+/** The hits in the folders `listed` has now: an answer outlives the owner's moves under one query. */
+export function inListedFolders(
+  hits: readonly BotChatSearchHit[],
+  listed: readonly BotChatTreeChat[]
+): BotChatSearchHit[] {
+  const listedById = new Map(listed.map((chat) => [chat.chatId, chat]))
+  return hits.map(({ chat, matches }) => {
+    const { folderId } = listedById.get(chat.chatId) ?? chat
+    return { chat: { ...chat, folderId }, matches }
+  })
 }
 
 /** Built with the caller's own React: desktop and the phone bundle each resolve a different copy. */
@@ -73,9 +89,12 @@ export function createBotChatSearchHook({
       // The last answer stays up while the next is asked, so rows don't blank between keys.
       return {
         hits: answer
-          ? botChatSearchHits(
-              answer.result,
-              chats.find((chat) => chat.origin === 'home' && !chat.closed) ?? null
+          ? inListedFolders(
+              botChatSearchHits(
+                answer.result,
+                chats.find((chat) => chat.origin === 'home' && !chat.closed) ?? null
+              ),
+              chats
             )
           : [],
         more: answer?.result.more ?? 0,

@@ -15,6 +15,7 @@ import type {
   BotChatTreeWorker
 } from './bot-chat-tree'
 import type { BotChatSearchResult } from '../chats/bot-chat-search'
+import { validBotChatFolderCloseRule, type BotChatFolderCloseRule } from '../chats/bot-chat-folders'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 
 const WORKER_STATES = hostUnionArms<BotChatTreeWorker['state']>({
@@ -95,6 +96,7 @@ const chatSchema = lazyZodSchema(() =>
     closedAt: salvagedOptional('closedAt', z.number()),
     tab: salvagedOptional('tab', z.boolean()),
     unseen: salvagedOptional('unseen', z.boolean()),
+    folderId: salvagedOptional('folderId', z.string().min(1)),
     run: salvagedOptional(
       'run',
       z.looseObject({
@@ -116,6 +118,19 @@ const chatSchema = lazyZodSchema(() =>
   })
 )
 
+const folderSchema = lazyZodSchema(() =>
+  z.looseObject({
+    folderId: z.string().min(1),
+    name: z.string(),
+    position: z.number(),
+    // A newer host's rule reads as inherit: the client shows no label it can't name.
+    closeRule: salvagedOptional(
+      'closeRule',
+      z.custom<BotChatFolderCloseRule>(validBotChatFolderCloseRule)
+    )
+  })
+)
+
 export const BotChatTreeReadSchema: z.ZodType<BotChatTreeRead, unknown> = z.looseObject({
   chats: salvagingArray(chatSchema),
   workspaceChats: salvagingRecord(z.string(), z.string()),
@@ -129,7 +144,8 @@ export const BotChatTreeReadSchema: z.ZodType<BotChatTreeRead, unknown> = z.loos
       z.string(),
       z.looseObject({ title: z.string(), latest: salvagedOptional('latest', z.string()) })
     )
-  )
+  ),
+  chatFolders: salvagedOptional('chatFolders', salvagingArray(folderSchema))
 })
 
 /** `bots.chats.search`'s answer; a newer host's chat shape drops a row, not the answer. */

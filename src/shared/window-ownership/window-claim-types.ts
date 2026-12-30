@@ -119,6 +119,7 @@ export type WindowOwnershipSnapshot = {
 export type WindowFolds = {
   readonly collapsedGroups: string[]
   readonly botChatFolds: Record<string, BotChatFold>
+  readonly botChatFolderFolds: Record<string, BotChatFold>
 }
 
 export type WorkspaceSplitWindow = Readonly<{

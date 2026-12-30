@@ -2,7 +2,7 @@
 // another bot store joins by adding its name and op table.
 import type { PendingWaitingAsk } from '../items/bot-item-waiting-ask-keep'
 
-export const BOTS_DB_STORES = ['items', 'work'] as const
+export const BOTS_DB_STORES = ['items', 'work', 'chatOrganization'] as const
 
 export type BotsDbStoreName = (typeof BOTS_DB_STORES)[number]
 

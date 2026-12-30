@@ -3,6 +3,7 @@ import {
   CONNECTOR_SOURCE_NAMES,
   type ConnectorSource
 } from '../../connectors/external-conversation-link'
+import type { BotChatFolder } from '../chats/bot-chat-folders'
 import { isBotGroupMemberSession } from '../groups/bot-group'
 
 /** What a chat row's icon shows: Home Chat, an outside thread's mark, an automation or a side chat. */
@@ -84,6 +85,8 @@ export type BotChatTreeChat = {
   tab?: boolean
   /** A thread the bot started on its own that the owner has not opened yet. */
   unseen?: boolean
+  /** The folder the owner filed it in; absent at the top level. Owner reads only; absent from older hosts. */
+  folderId?: string
   /** A terminal-only automation run, listed as a chat of its own: opening it reveals its terminal. */
   run?: { automationId: string; runId: string; worktreeId?: string; paneKey?: string }
   /** Its automation's id, when its host is certain it is a run that ended well in a chat nothing else
@@ -115,6 +118,8 @@ export type BotChatTreeRead = {
   workspaceChatsByHost?: Record<string, string>
   /** What each existing workspace's worker was asked to do, by the same host-qualified key; absent from older hosts. */
   workspaceTasks?: Record<string, BotWorkspaceTask>
+  /** The owner's chat folders in sidebar order. Owner full reads only; absent from older hosts. */
+  chatFolders?: BotChatFolder[]
 }
 
 export type BotWorkspaceTask = {

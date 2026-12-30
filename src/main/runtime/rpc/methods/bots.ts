@@ -39,6 +39,7 @@ import { botChatsSummary, readBotChatsNow } from './bots/chats/chat-list'
 import { BOT_CHATS_METHODS } from './bots-chats'
 import { BOT_ASKS_METHOD } from './bots/chats/bots-asks'
 import { BOT_CHAT_TREE_METHODS } from './bots/chats/chat-tree'
+import { BOT_CHATS_ORGANIZE_METHOD } from './bots/chats/chats-organize'
 import { BOT_MEMORY_METHODS } from './bots/soul-memory/bots-memory'
 import { BOT_KICKOFF_METHODS } from './bots/chats/bots-kickoff'
 import { newHomeChatOf } from './bots/chats/caller-home'
@@ -144,6 +145,7 @@ export const BOT_METHODS = [
   BOT_CREATE_METHOD,
   BOT_AGENT_CHOICES_METHOD,
   ...BOT_CHATS_METHODS,
+  BOT_CHATS_ORGANIZE_METHOD,
   BOT_ASKS_METHOD,
   ...BOT_CHAT_TREE_METHODS,
   ...BOT_MEMORY_METHODS,

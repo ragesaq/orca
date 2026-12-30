@@ -1,3 +1,4 @@
+import { BotChatOrganizationHost } from '../../../bots/chat-organization/bot-chat-organization-host'
 import type { BotSessionHooks } from '../../../bots/turns/bot-turn-ended'
 import type { BotController } from '../../../bots/core/bot-controller'
 import { BotsDbWorkerClient } from '../../../bots/db-worker/bots-db-worker-client'
@@ -8,10 +9,12 @@ import { runtimeBotWork, type BotWorkRuntime } from '../../../bots/work/bot-work
 import type { BotChangeScope } from '#shared/bots/core/bot-change-scope'
 import type { RuntimeBotsDeps } from '../runtime-bots-contract'
 
-/** What the bots did and are doing: their work, their items and the journal of closed ones. */
+/** What the bots did and are doing: their work, their items, the journal of closed ones and how the owner
+ *  files their chats. */
 export class BotWorkStores {
   readonly botWork: BotWorkRecord
   readonly botItems: ReturnType<typeof runtimeBotItems>
+  readonly botChatOrganization: BotChatOrganizationHost
   private readonly journal: ReturnType<typeof journaledItemsNotice>
 
   constructor(
@@ -24,6 +27,7 @@ export class BotWorkStores {
     const db = new BotsDbWorkerClient()
     const workRuntime = botWorkRuntime(deps)
     this.botWork = runtimeBotWork(workRuntime, db)
+    this.botChatOrganization = new BotChatOrganizationHost(db)
     // Reads `botItems` only once items change.
     this.journal = journaledItemsNotice(this, changed)
     this.botItems = runtimeBotItems({

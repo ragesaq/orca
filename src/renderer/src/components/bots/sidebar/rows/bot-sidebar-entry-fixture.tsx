@@ -5,6 +5,7 @@ import { makeFolderWorkspace } from '@/store/folder-workspaces/folder-workspace.
 import { makeWorktree } from '@/store/slices/worktrees/worktree.test-fixture'
 import type { Bot } from '../../../../../../shared/bot-types'
 import { mascotAvatar } from '../../../../../../shared/bot-avatar'
+import type { BotChatFolder } from '#shared/bots/chats/bot-chat-folders'
 import {
   botChatFoldKey,
   type BotChatTreeChat,
@@ -84,14 +85,14 @@ export function chat(
   }
 }
 
-function treeOf(chats: BotChatTreeChat[]): BotChatTreeRead {
+function treeOf(chats: BotChatTreeChat[], chatFolders?: BotChatFolder[]): BotChatTreeRead {
   const workspaceChats: Record<string, string> = {}
   for (const entry of chats) {
     for (const each of [...entry.running, ...entry.finished]) {
       workspaceChats[each.worktreeId!] = entry.chatId
     }
   }
-  return { chats, workspaceChats }
+  return { chats, workspaceChats, ...(chatFolders ? { chatFolders } : {}) }
 }
 
 export function fixtureFor(
@@ -99,9 +100,10 @@ export function fixtureFor(
   folds: Record<string, 'open' | 'folded'> = {},
   botFolded = false,
   /** One worker, selected, with this many child workspaces of its own. */
-  selected?: { worker: string; children: number }
+  selected?: { worker: string; children: number },
+  chatFolders?: BotChatFolder[]
 ) {
-  const tree = treeOf(chats)
+  const tree = treeOf(chats, chatFolders)
   const line = (id: string) => {
     const name = id.slice('repo-1::/'.length)
     return makeWorktree({

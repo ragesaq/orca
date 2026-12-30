@@ -22,6 +22,7 @@ export function hydrateBotSidebarState(
   | 'botSidebarView'
   | 'botChatFolds'
   | 'botGroupItemsEverywhere'
+  | 'botChatFolderFolds'
   | 'botItemActivityMarks'
   | 'sidebarBotsHeight'
   | 'sidebarThreadsHeight'
@@ -34,6 +35,7 @@ export function hydrateBotSidebarState(
     botSidebarView: normalizeBotSidebarView(ui.botSidebarView),
     botChatFolds: normalizeBotChatFolds(ui.botChatFolds),
     botGroupItemsEverywhere: normalizeBotGroupItemsEverywhere(ui.botGroupItemsEverywhere),
+    botChatFolderFolds: normalizeBotChatFolds(ui.botChatFolderFolds),
     botItemActivityMarks: hydrateBotItemActivityMarks(ui.botItemActivityMarks, localMarks),
     sidebarBotsHeight: normalizeSidebarBotsHeight(ui.sidebarBotsHeight),
     sidebarThreadsHeight: normalizeSidebarBotsHeight(ui.sidebarThreadsHeight),

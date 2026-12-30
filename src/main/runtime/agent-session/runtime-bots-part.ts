@@ -85,6 +85,7 @@ export class RuntimeBotsPart implements RuntimeBots, BotMessagingHosts {
   readonly pairedBotRosters: RuntimeBots['pairedBotRosters']
   readonly botWork: RuntimeBots['botWork']
   readonly botItems: RuntimeBots['botItems']
+  readonly botChatOrganization: RuntimeBots['botChatOrganization']
   readonly botItemDispatchHolds: RuntimeBots['botItemDispatchHolds']
   readonly botChangeNotices: BotChangeNotices
   readonly botChatTreeWorkers = new BotChatTreeWorkerCache()
@@ -140,6 +141,7 @@ export class RuntimeBotsPart implements RuntimeBots, BotMessagingHosts {
     this.work = new BotWorkStores(deps, this.records, botSessions, this.notifyBotsChanged)
     this.botWork = this.work.botWork
     this.botItems = this.work.botItems
+    this.botChatOrganization = this.work.botChatOrganization
     this.botItemDispatchHolds = this.work.dispatchHolds
     // Every window's and phone's settings rows re-read on what changes them from outside their settings.
     watchBotSettingsChangeSources((botId) =>

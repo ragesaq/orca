@@ -81,6 +81,9 @@ export type UISlicePreferences = {
   /** Groups whose Items tab was left on Everywhere, by `botRefKey`; the rest show their own work. */
   botGroupItemsEverywhere: readonly string[]
   setBotGroupItemsScope: (groupKey: string, scope: BotGroupItemsScope) => void
+  /** The sidebar's chat folders opened or folded, this viewer's own; absent means open. */
+  botChatFolderFolds: Record<string, BotChatFold>
+  setBotChatFolderFold: (hostId: string, botId: string, folderId: string, fold: BotChatFold) => void
   /** Activity's marks on bots' Needs you items, keyed by `botItemActivityMarkKey`. */
   botItemActivityMarks: Record<string, BotItemActivityMark>
   /** Null deletes a mark; the rest replace theirs whole. */
