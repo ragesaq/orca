@@ -51,6 +51,7 @@ export async function forgetDeletedBot(
   lookAround.forget(botId)
   unsettledSessions.forget(botId)
   void work.botWork.forgetBot(botId)
+  void work.botChatOrganization.forgetBot(botId)
   await work.botItems.forgetBot(botId)
   bots.memory.removed(botId)
   const salvage = hostSalvageStore()

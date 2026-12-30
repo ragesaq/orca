@@ -7,6 +7,7 @@ type BotUiKey =
   | 'botsVisibleHostIds'
   | 'botChatFolds'
   | 'botGroupItemsEverywhere'
+  | 'botChatFolderFolds'
   | 'botItemActivityMarks'
   | 'activityMarkSeeds'
 type BotUiState = { [K in BotUiKey]: PersistedUIState[K] }
@@ -20,6 +21,7 @@ export function pinnedBotUiState(local: PersistedUIState): BotUiState {
     botsVisibleHostIds: local.botsVisibleHostIds,
     botChatFolds: local.botChatFolds,
     botGroupItemsEverywhere: local.botGroupItemsEverywhere,
+    botChatFolderFolds: local.botChatFolderFolds,
     botItemActivityMarks: local.botItemActivityMarks,
     activityMarkSeeds: local.activityMarkSeeds
   }

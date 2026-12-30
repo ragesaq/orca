@@ -39,6 +39,7 @@ import {
   partitionWorkerChats,
   resolveVisibleWorkspaceOriginChats
 } from '../workspaces/bot-workspace-origin-chats'
+import type { BotChatOrganizationHost } from '../chat-organization/bot-chat-organization-host'
 import type { BotChatTreeParams } from '../../../shared/rpc-contract/bots-params'
 import type { Bot } from '../../../shared/bot-types'
 import { chatPaneKey } from '../../../shared/agent-session/view/structured-agent-session-projection'
@@ -62,6 +63,8 @@ export type BotChatTreeHost = BotActivityHost & {
   pairedServerCards?: (botId: string) => boolean
   /** Whose Home a chat's work falls back to once it closes; the owner's without it. */
   homeOfChat?: (bot: Bot, chatId: string) => BotHomeOf
+  /** The owner's folders for the bot's chats, read fresh so a move shows on the next read. */
+  chatOrganization?: Pick<BotChatOrganizationHost, 'filing'>
   /** Whether the user deleted the chat this session was part of. */
   chatDeleted?: (sessionId: string) => boolean
 }
@@ -147,6 +150,7 @@ export async function readBotChatTreeParts(
   const handedWorkspaces =
     (params.chatId === undefined && (await host.handedWorktreeIds?.(bot).catch(() => null))) ||
     new Set<string>()
+  const filing = await host.chatOrganization?.filing(bot.id)
   const statusRows = host.statusRows()
   const rowByPaneKey = botStatusRowsByPaneKey(host, statusRows, handedWorkspaces)
   // A thread the bot started on its own is new until first opened anywhere (opening marks its link);
@@ -162,7 +166,8 @@ export async function readBotChatTreeParts(
       inputs.links.flatMap((link) =>
         link.bot?.kind === 'bot' && link.seenAt === null ? [rootOf(link.sessionId)] : []
       )
-    )
+    ),
+    folderIdByChat: filing?.folderIdByChat
   })
   const homeOfChat = host.homeOfChat
   const everyPlaced = placeBotChatDispatches(
@@ -247,16 +252,18 @@ export async function readBotChatTreeParts(
         : undefined,
     page
   })
+  // A page read is one chat's rows: the folders come with full reads only.
+  const owned = page || !filing ? built : { ...built, chatFolders: filing.folders }
   const tree = host.pairedServerCards?.(bot.id)
     ? {
-        ...built,
+        ...owned,
         chats: built.chats.map((chat) =>
           chat.origin === 'home' && !chat.closed
             ? { ...chat, live: 'needs-you' as const, waitsOnBackground: undefined }
             : chat
         )
       }
-    : built
+    : owned
   const folded = page ? undefined : await withFoldableRuns(tree.chats, inputs, build, store)
   return {
     // `placed`, not `everyPlaced`: a deleted chat's title is gone with it. A page reads one chat only.
@@ -310,6 +317,7 @@ export function runtimeBotChatTreeHost(
     pairedServerCards: (botId) =>
       hasPairedServerCards(runtime.parts.orchestration.getOrchestrationDb(), botId),
     homeOfChat: (bot, chatId) => botHomeOfChat(runtime, bot, chatId),
+    chatOrganization: runtime.parts.bots.botChatOrganization,
     chatDeleted: (sessionId) =>
       getStructuredAgentSessionHost()?.deps.store.deletedChats.hasSession(sessionId) ?? false,
     ...botNewChatOptions(() => runtime.parts.host.requireStore().getSettings()),

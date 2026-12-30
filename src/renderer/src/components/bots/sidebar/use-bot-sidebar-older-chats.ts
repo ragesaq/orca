@@ -7,7 +7,8 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore
+  useSyncExternalStore,
+  type RefObject
 } from 'react'
 import { useNowSnapshot } from '@/lib/window-activity/use-now'
 import { useAppStore } from '@/store'
@@ -314,7 +315,7 @@ export function useListHold(): {
   const [focusIn, setFocusIn] = useState(false)
   const inside = useRef(false)
   useLayoutEffect(() => {
-    // The wrapper has no box of its own (`contents`), so ask its rows.
+    // Mounting under a resting pointer fires no enter, so ask its rows.
     setPointerIn(ref.current?.querySelector(':hover') != null)
     setFocusIn(ref.current?.contains(document.activeElement) ?? false)
     setMounted(true)
@@ -339,4 +340,28 @@ export function useListHold(): {
     []
   )
   return { held: !mounted || pointerIn || focusIn, ref, handlers }
+}
+
+/** The toggle unmounting while it had focus (fewer than two left to fold) hands focus to the last chat
+ *  row; focus anywhere else is left alone. Answers the callback the toggle reports with. */
+export function useOlderToggleFocusHandOff(
+  listRef: RefObject<HTMLElement | null>,
+  olderCount: number
+): () => void {
+  const leftWithFocus = useRef(false)
+  useLayoutEffect(() => {
+    if (!leftWithFocus.current) {
+      return
+    }
+    leftWithFocus.current = false
+    if (document.activeElement === null || document.activeElement === document.body) {
+      const rows = [
+        ...(listRef.current?.querySelectorAll<HTMLElement>('[data-bot-sidebar-chat]') ?? [])
+      ]
+      rows.at(-1)?.focus()
+    }
+  }, [olderCount, listRef])
+  return useCallback(() => {
+    leftWithFocus.current = true
+  }, [])
 }

@@ -27,12 +27,15 @@ export function olderRowView(chatView: BotSidebarChatView<Worktree>): BotSidebar
 export function BotSidebarOlderToggle({
   count,
   open,
+  nested = false,
   onToggle,
   onRemovedWithFocus,
   olderFocused
 }: {
   count: number
   open: boolean
+  /** Inside a folder, in line with its chats. */
+  nested?: boolean
   onToggle: () => void
   /** It is going away while it holds focus, so the list can hand focus on. Stable. */
   onRemovedWithFocus: () => void
@@ -66,7 +69,7 @@ export function BotSidebarOlderToggle({
       data-bot-sidebar-older-toggle=""
       aria-expanded={open}
       {...keepPaneFocusPressProps}
-      className="h-auto min-h-6 justify-start text-left whitespace-normal"
+      className={cn('h-auto min-h-6 justify-start text-left whitespace-normal', nested && 'ml-3')}
       onClick={toggle}
     >
       <ChevronRight className={cn('mr-0.5 size-3', open && 'rotate-90')} />

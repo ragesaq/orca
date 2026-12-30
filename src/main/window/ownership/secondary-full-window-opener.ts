@@ -44,7 +44,7 @@ export function seedAndResolveNewSecondaryWindowBounds(params: {
   const { kind, windowKey, requestedBounds, nativeSettings, folds } = params
   const baseUI = {
     ...(nativeSettings ? snapshotWindowChromeUIState(nativeSettings.getUI()) : {}),
-    ...(folds ?? { collapsedGroups: [], botChatFolds: {} })
+    ...(folds ?? { collapsedGroups: [], botChatFolds: {}, botChatFolderFolds: {} })
   }
   const sourceWindow = focusedFullWindow() ?? appWindowByKey(MAIN_WINDOW_KEY)
   // Filter state starts from main's values; only frame chrome inherits from a secondary source window.

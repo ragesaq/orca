@@ -29,6 +29,7 @@ import {
 } from './bot-sidebar-virtual-scroll'
 import type { BotListDrag } from '../ordering/use-bot-multi-drag'
 import { findBotsRevealElement } from '../bots-sidebar-reveal-dom'
+import { useBotSidebarChatDragEntry } from '../bot-sidebar-chat-drag'
 
 const ESTIMATED_ENTRY_HEIGHT = 48
 const PINNED_GAP = 12
@@ -135,10 +136,18 @@ export function BotSidebarVirtualRows<
   const rowsRef = useRef<HTMLDivElement>(null)
   const getList = useCallback(() => sidebarList(rowsRef.current), [])
   const indexById = useMemo(() => new Map(entries.map(({ id }, index) => [id, index])), [entries])
+  // An entry whose chat is dragging stays mounted and in place, as a dragged entry does.
+  const chatDragId = useBotSidebarChatDragEntry()
+  const pinnedDragId = draggingId ?? chatDragId
   const rangeExtractor = useCallback(
     (range: Range) =>
-      getBotSidebarVirtualIndexes(range, indexById, { draggingId, revealId, focusedId, previewId }),
-    [indexById, draggingId, revealId, focusedId, previewId]
+      getBotSidebarVirtualIndexes(range, indexById, {
+        draggingId: pinnedDragId,
+        revealId,
+        focusedId,
+        previewId
+      }),
+    [indexById, pinnedDragId, revealId, focusedId, previewId]
   )
   const lifted = drag?.lifted ?? NO_LIFTED_ROWS
   const getItemKey = useCallback(

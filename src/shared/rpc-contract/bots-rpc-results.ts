@@ -14,6 +14,7 @@ import type {
   BotTools
 } from '../bot-tools'
 import type { BotChatTreeRead } from '../bots/chat-tree/bot-chat-tree'
+import type { BotChatsOrganizeResult } from './bots-chat-organization-params'
 import type { BotChatCloseOutcome, BotChatRow } from '../bots/chats/bot-chat-row'
 import type { BotChatSearchResult } from '../bots/chats/bot-chat-search'
 import type { BotConnectorsView } from '../bots/connectors/bot-connectors-view'
@@ -151,6 +152,7 @@ export type BotRpcResults = {
     focused: boolean
     opensRoom?: boolean
   }
+  'bots.chats.organize': BotChatsOrganizeResult
   'bots.chats.own': {
     /** An empty list, not a record, from v1.4.283 to v1.4.290 while bots are off. */
     chats: Record<string, BotRowLineChat[]>

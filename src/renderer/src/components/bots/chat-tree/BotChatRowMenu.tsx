@@ -1,14 +1,17 @@
 // A bot chat row's menu, the same from its ⋯ and a right-click, in the Chats tab and the sidebar:
-// Open, then Delete chat (stopping it when it runs), off with the reason while it can't go. The live
-// Home, where the agent's mail and connectors land, has no Delete.
+// Open, Move to folder where the host keeps folders, then Delete chat (stopping it when it runs), off with
+// the reason while it can't go. The live Home, where the agent's mail and connectors land, has no Delete.
 import type React from 'react'
-import { ArrowUpRight, Ellipsis, Trash2 } from 'lucide-react'
+import { ArrowUpRight, Check, Ellipsis, FolderInput, FolderPlus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
   ContextMenuSeparator,
+  ContextMenuSub,
+  ContextMenuSubContent,
+  ContextMenuSubTrigger,
   ContextMenuTrigger
 } from '@/components/ui/context-menu'
 import {
@@ -16,6 +19,9 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { MenuItemBlockedReason } from '@/components/ui/menu-item-blocked-reason'
@@ -26,11 +32,15 @@ import {
   useDeleteOrcaChat,
   useOrcaChatDeleteHostReason
 } from '@/lib/agent-session/chat-deletion/orca-chat-delete'
-import type { Bot } from '../../../../../shared/bot-types'
+import type { Bot } from '#shared/bot-types'
+import { botChatOffersDelete, type BotChatTreeChat } from '#shared/bots/chat-tree/bot-chat-tree'
+import { botChatFolderOf } from '#shared/bots/sidebar/bot-sidebar-chat-folders'
 import {
-  botChatOffersDelete,
-  type BotChatTreeChat
-} from '../../../../../shared/bots/chat-tree/bot-chat-tree'
+  botChatOffersMove,
+  moveBotChatToFolder,
+  newBotChatFolder,
+  readBotChatFolders
+} from '../chats/bot-chat-folders-client'
 
 type MenuKind = 'dropdown' | 'context'
 
@@ -58,6 +68,7 @@ function BotChatMenuItems({
         <ArrowUpRight className="size-3.5" />
         {t('bots.chats.open', 'Open')}
       </Item>
+      {botChatOffersMove(bot, chat) ? <MoveToFolder bot={bot} chat={chat} kind={kind} /> : null}
       {botChatOffersDelete(chat) ? (
         <>
           <Separator />
@@ -70,6 +81,59 @@ function BotChatMenuItems({
         </>
       ) : null}
     </>
+  )
+}
+
+/** Top level and each folder, the chat's own checked, then a new folder to file it in. */
+function MoveToFolder({
+  bot,
+  chat,
+  kind
+}: {
+  bot: Bot
+  chat: BotChatTreeChat
+  kind: MenuKind
+}): React.JSX.Element {
+  const t = useTranslate()
+  const Item = kind === 'context' ? ContextMenuItem : DropdownMenuItem
+  const Separator = kind === 'context' ? ContextMenuSeparator : DropdownMenuSeparator
+  const Sub = kind === 'context' ? ContextMenuSub : DropdownMenuSub
+  const SubTrigger = kind === 'context' ? ContextMenuSubTrigger : DropdownMenuSubTrigger
+  const SubContent = kind === 'context' ? ContextMenuSubContent : DropdownMenuSubContent
+  const folders = readBotChatFolders(bot)
+  const current = botChatFolderOf(chat, new Set(folders.map((folder) => folder.folderId)))
+  const folderChoices = [
+    { folderId: null, name: t('bots.chats.moveToTop', 'Top level') },
+    ...folders.map((folder) => ({ folderId: folder.folderId, name: folder.name }))
+  ]
+  return (
+    <Sub>
+      <SubTrigger>
+        <FolderInput className="size-3.5" />
+        {t('bots.chats.moveToFolder', 'Move to folder')}
+      </SubTrigger>
+      <SubContent className="w-48">
+        {folderChoices.map(({ folderId, name }) => (
+          <Item
+            key={folderId ?? ''}
+            disabled={folderId === current}
+            onSelect={() => void moveBotChatToFolder(bot, chat.chatId, folderId)}
+          >
+            {folderId === current ? (
+              <Check className="size-3.5" />
+            ) : (
+              <span aria-hidden className="size-3.5" />
+            )}
+            <span className="min-w-0 truncate">{name}</span>
+          </Item>
+        ))}
+        <Separator />
+        <Item onSelect={() => newBotChatFolder(bot, chat.chatId)}>
+          <FolderPlus className="size-3.5" />
+          {t('bots.chats.newFolder', 'New folder…')}
+        </Item>
+      </SubContent>
+    </Sub>
   )
 }
 

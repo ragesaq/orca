@@ -16,6 +16,7 @@ import {
   conversationRecordReader
 } from '../../runtime/orchestration/addressing/session-lineage/structured-session-lineage'
 import {
+  botChatAutoClosePolicy,
   botChatLastActivityAt,
   closeableBotChat,
   closeFinishedBotChat,
@@ -28,6 +29,10 @@ import {
   taskChatInUse,
   type FinishedBotChatCloseReason
 } from './bot-finished-chat-close'
+import {
+  STOCK_BOT_CHAT_AUTO_CLOSE,
+  type BotChatAutoClosePolicy
+} from '../chat-organization/bot-chat-auto-close'
 import { isHeldInChatTab } from '../../runtime/agent-session/lifecycle/structured-agent-session-close'
 import { createDeletedBotOrphanSweeper } from './bot-finished-chat-eligibility'
 
@@ -41,6 +46,12 @@ type HostRecordStore = StructuredAgentSessionHost['deps']['store']
 const openSessionIds = (store: HostRecordStore): string[] => [
   ...new Set([...store.listVisibleSessionIds(), ...store.listBackgroundSessionIds()])
 ]
+
+/** A chat's /clear root and live session, either of which its folder may name. */
+const chatIdsIn = (store: HostRecordStore) => {
+  const lineageRootOf = createCanonicalOrcaSessionResolver(conversationRecordReader(store))
+  return (sessionId: OrcaSessionId) => [...new Set([lineageRootOf(sessionId), sessionId])]
+}
 
 /** Resolves open session ids to live chats in bot homes (or null bot for orphan checks). */
 const botHomeChatOf = (store: HostRecordStore, bots: readonly Bot[]) => {
@@ -76,10 +87,10 @@ const createOrphanSweeper = (
     botsRoot
   )
 
-type FinishedBotChat = {
+type BotChatInHome = { sessionId: OrcaSessionId; lastActivityAt: number }
+
+type FinishedBotChat = BotChatInHome & {
   bot: Bot | null
-  sessionId: OrcaSessionId
-  lastActivityAt: number
   why: FinishedBotChatCloseReason
   /** When a task chat's newest item closed. */
   closedAt?: number
@@ -95,12 +106,13 @@ async function finishedBotChatsByLastUse(
   teammateTabs: ReadonlySet<string> | undefined
 ): Promise<FinishedBotChat[]> {
   const store = host.deps.store
-  const lineageRootOf = createCanonicalOrcaSessionResolver(conversationRecordReader(store))
+  const chatIdsOf = chatIdsIn(store)
   const chatOf = botHomeChatOf(store, bots)
-  const quietBefore = hostNow(host) - QUIET_BOT_CHAT_CLOSE_MS
+  const now = hostNow(host)
+  const quietBefore = now - QUIET_BOT_CHAT_CLOSE_MS
   const chatsByBot = new Map<
     Bot,
-    { sessionId: OrcaSessionId; ids: OrcaSessionId[]; lastActivityAt: number }[]
+    (BotChatInHome & { ids: OrcaSessionId[]; policy: BotChatAutoClosePolicy })[]
   >()
   const finished: FinishedBotChat[] = []
   for (const [index, openId] of openSessionIds(store).entries()) {
@@ -123,12 +135,14 @@ async function finishedBotChatsByLastUse(
       }
       continue
     }
+    const ids = chatIdsOf(sessionId)
+    const policy = botChatAutoClosePolicy(runtime, bot.id, ids)
+    // A kept-open chat never closes, so it never takes a slot of the bound.
+    if (policy.keepOpen) {
+      continue
+    }
     const chats = chatsByBot.get(bot) ?? []
-    chats.push({
-      sessionId,
-      ids: [...new Set([lineageRootOf(sessionId), sessionId])],
-      lastActivityAt
-    })
+    chats.push({ sessionId, ids, lastActivityAt, policy })
     chatsByBot.set(bot, chats)
   }
   const itemsStore =
@@ -155,14 +169,15 @@ async function finishedBotChatsByLastUse(
       continue
     }
     const withOpenItems = new Set(held.withOpenItems)
-    for (const { sessionId, ids, lastActivityAt } of chats) {
+    for (const { sessionId, ids, lastActivityAt, policy } of chats) {
       if (ids.some((id) => withOpenItems.has(id))) {
         continue
       }
       const closedAt = newestItemCloseAt(ids, held.lastClosedAt)
-      if (closedAt !== null) {
+      // A folder's own rule leaves a finished task chat to its quiet time.
+      if (closedAt !== null && !policy.customRule) {
         finished.push({ bot, sessionId, lastActivityAt, why: 'task', closedAt })
-      } else if (lastActivityAt <= quietBefore) {
+      } else if (lastActivityAt <= now - policy.quietMs) {
         finished.push({ bot, sessionId, lastActivityAt, why: 'quiet' })
       }
     }
@@ -180,6 +195,7 @@ export async function closeFinishedBotChatsOnStart(
   if (!host || host.deps.store.readOnly) {
     return 0
   }
+  await runtime.parts.bots.botChatOrganization?.ready()
   const bots = runtime.parts.bots.records.list()
   const orphans = createOrphanSweeper(runtime, bots, botsRoot)
   const teammateTabs = runtime.parts.chats.teammateChatTabSessionIds()
@@ -230,7 +246,7 @@ export async function closeFinishedBotChatsOnStart(
 
 export type QuietBotChatSweepCursor = { offset: number }
 
-/** One bounded pass over tabless bot chats older than 7 quiet days.
+/** One bounded pass over tabless bot chats quiet longer than their folder's rule or 7 days.
  *  Rotates via `cursor` so persistently blocked chats cannot starve later eligible ones. */
 export async function closeQuietBotChats(
   runtime: OrcaRuntimeService,
@@ -243,10 +259,12 @@ export async function closeQuietBotChats(
   if (!host || host.deps.store.readOnly) {
     return 0
   }
+  await runtime.parts.bots.botChatOrganization?.ready()
   const bots = runtime.parts.bots.records.list()
   const store = host.deps.store
   const currentTime = now ?? hostNow(host)
   const chatOf = botHomeChatOf(store, bots)
+  const chatIdsOf = chatIdsIn(store)
   const orphans = createOrphanSweeper(runtime, bots, botsRoot)
   const teammateTabs = runtime.parts.chats.teammateChatTabSessionIds()
   const openIds = openSessionIds(store)
@@ -259,9 +277,13 @@ export async function closeQuietBotChats(
       await yieldToEventLoop()
     }
     const found = chatOf(openIds[(start + visited) % openIds.length])
+    const policy = found?.bot
+      ? botChatAutoClosePolicy(runtime, found.bot.id, chatIdsOf(found.sessionId))
+      : STOCK_BOT_CHAT_AUTO_CLOSE
     if (
       !found ||
-      currentTime - botChatLastActivityAt(found.record) < QUIET_BOT_CHAT_CLOSE_MS ||
+      policy.keepOpen ||
+      currentTime - botChatLastActivityAt(found.record) < policy.quietMs ||
       isHeldInChatTab(store, found.sessionId, runtime.parts.chats, teammateTabs) ||
       (!found.bot && !orphans.isCandidate(found.record))
     ) {

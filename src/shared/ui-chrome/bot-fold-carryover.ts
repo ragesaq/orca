@@ -6,7 +6,7 @@ import {
 } from '../bots/chat-tree/bot-chat-tree'
 import type { WindowClaim } from '../window-ownership/window-claims'
 
-/** Extract only the chat fold entries belonging to bot claims. */
+/** Extract only the chat (or chat folder) fold entries belonging to bot claims: both keys start with the bot. */
 export function pickBotChatFoldsForClaims(
   sourceChatFolds: Readonly<Record<string, BotChatFold>> | undefined,
   claims: readonly WindowClaim[]

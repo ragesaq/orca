@@ -92,6 +92,10 @@ export const BOTS_HOME_PIN_RUNTIME_CAPABILITY = 'bots.home-pin.v1' as const
 // pin side chats there. `session.tabs.setTabProps` still refuses them; an older host can put a pin ahead of Home.
 export const BOTS_HOME_PIN_SIDE_CHATS_RUNTIME_CAPABILITY = 'bots.home-pin.v2' as const
 
+// Host keeps the owner's chat folders on a bot (bots.chats.organize, `chatFolders` on bots.chatTree) and
+// follows their auto-close rules; an older host refuses the call, so clients offer folders only here.
+export const BOTS_CHAT_FOLDERS_RUNTIME_CAPABILITY = 'bots.chat-folders.v1' as const
+
 // Host has the Waiting item status (bots.items.owner.status `waiting` with `note`), and clients send it
 // too: a host shows Waiting only to a client that reads it, and as In progress to one that doesn't.
 export const BOTS_ITEM_WAITING_CAPABILITY = 'bots.item-waiting.v1' as const
@@ -234,6 +238,7 @@ export const BOT_RUNTIME_CAPABILITIES = [
   BOTS_TEAMS_PEOPLE_RUNTIME_CAPABILITY,
   BOTS_HOME_PIN_RUNTIME_CAPABILITY,
   BOTS_HOME_PIN_SIDE_CHATS_RUNTIME_CAPABILITY,
+  BOTS_CHAT_FOLDERS_RUNTIME_CAPABILITY,
   BOTS_ITEM_WAITING_CAPABILITY,
   BOTS_ITEM_REASSIGN_CAPABILITY,
   BOTS_ITEM_CANCEL_NO_REASON_CAPABILITY,

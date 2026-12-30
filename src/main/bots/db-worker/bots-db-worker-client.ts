@@ -13,6 +13,10 @@ import { BOT_ITEM_ERROR_CODES, type BotItemErrorCode } from '../../../shared/bot
 import { errorMessage } from '../../../shared/errors/error-message'
 import { BotItemError } from '../items/bot-item-error'
 import {
+  BOT_CHAT_ORGANIZATION_OPS,
+  type BotChatOrganizationRemote
+} from '../chat-organization/bot-chat-organization-ops'
+import {
   BOT_ITEMS_OPS,
   isBotItemsReadOnlyOp,
   isBotItemsWriteOp,
@@ -240,6 +244,18 @@ export class BotsDbWorkerClient {
     )
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: each op forwards its own arguments to the store method of that name, whose return value the worker answers unchanged.
     return remote as unknown as BotWorkRemote
+  }
+
+  /** The chat-organization store in `path`, every call answered by the worker. */
+  chatOrganization(path: string): BotChatOrganizationRemote {
+    const remote = Object.fromEntries(
+      BOT_CHAT_ORGANIZATION_OPS.map((op) => [
+        op,
+        (...args: unknown[]) => this.call('chatOrganization', path, op, args)
+      ])
+    )
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: each op forwards its own arguments to the store method of that name, whose return value the worker answers unchanged.
+    return remote as unknown as BotChatOrganizationRemote
   }
 
   dispose(): void {

@@ -35,6 +35,12 @@ import {
 } from '../../runtime/orchestration/addressing/session-lineage/structured-session-lineage'
 import { isBotBackgroundRun } from '../automations/bot-background-run-records'
 import {
+  botChatAutoCloseAdmits,
+  QUIET_BOT_CHAT_CLOSE_MS,
+  STOCK_BOT_CHAT_AUTO_CLOSE,
+  type BotChatAutoClosePolicy
+} from '../chat-organization/bot-chat-auto-close'
+import {
   hasQueuedRecoverableSubmission,
   isProtectedBackgroundRun
 } from './bot-finished-chat-eligibility'
@@ -42,7 +48,7 @@ import { sideChatOwesNoRunsOrAutomations } from '../runs/bot-side-chat-handover'
 
 export type FinishedBotChatCloseReason = 'task' | 'quiet'
 
-export const QUIET_BOT_CHAT_CLOSE_MS = 7 * 24 * 60 * 60 * 1000
+export { QUIET_BOT_CHAT_CLOSE_MS }
 
 export const botChatLastActivityAt = (
   record: Pick<AgentSessionRecord, 'createdAt' | 'lastTurn' | 'reopenedAt'>
@@ -90,17 +96,27 @@ export function isThreadLinkedChat(
   return false
 }
 
+/** Whether and when the owner's folders let Orca close the chat `ids` name. */
+export const botChatAutoClosePolicy = (
+  runtime: OrcaRuntimeService,
+  botId: string,
+  ids: readonly string[]
+): BotChatAutoClosePolicy =>
+  runtime.parts.bots.botChatOrganization?.autoClosePolicy(botId, ids) ?? STOCK_BOT_CHAT_AUTO_CLOSE
+
 export type CloseableBotChat = {
   sessionId: OrcaSessionId
   lastActivityAt: number
   fromIds: OrcaSessionId[]
   matchIds: ReadonlySet<string>
   backgroundRun: boolean
+  /** How long the chat must sit unused before a quiet close: its folder's rule or the default. */
+  quietMs: number
 }
 
 /** The tabless side chat running `chatId` in the bot's home on this host, unless it is a
- *  Home Chat, group member, protected background run or
- *  thread-linked chat. */
+ *  Home Chat, group member, protected background run, kept-open (`never` folder) or
+ *  thread-linked chat, or a task close of a chat whose folder sets its own rule. */
 export function closeableBotChat(
   runtime: OrcaRuntimeService,
   host: StructuredAgentSessionHost,
@@ -123,6 +139,7 @@ export function closeableBotChat(
   const matchIds = new Set<string>([...fromIds, chatId])
   const chatIds = [...matchIds]
   const backgroundRun = isBotBackgroundRun(runtime.parts.bots.lookAround, record)
+  const policy = botChatAutoClosePolicy(runtime, bot.id, chatIds)
   if (
     botHomeOfSession(bot, rootId, createChatOrcaSessionIdResolver(store)) !== null ||
     isBotGroupMemberSession(sessionId) ||
@@ -131,13 +148,21 @@ export function closeableBotChat(
     (backgroundRun &&
       (why !== 'quiet' ||
         isProtectedBackgroundRun(runtime.parts.bots.lookAround, bot.id, record, chatIds))) ||
-    isHeldInChatTab(host.deps.store, sessionId, runtime.parts.chats, teammateTabs)
+    isHeldInChatTab(host.deps.store, sessionId, runtime.parts.chats, teammateTabs) ||
+    !botChatAutoCloseAdmits(policy, why, Infinity)
   ) {
     return null
   }
   return isThreadLinkedChat(runtime, chatIds)
     ? null
-    : { sessionId, lastActivityAt: botChatLastActivityAt(record), fromIds, matchIds, backgroundRun }
+    : {
+        sessionId,
+        lastActivityAt: botChatLastActivityAt(record),
+        fromIds,
+        matchIds,
+        backgroundRun,
+        quietMs: policy.quietMs
+      }
 }
 
 /** When the newest of `ids`' closed items closed; null when none has a close time. */
@@ -193,6 +218,7 @@ export async function closeFinishedBotChat(
   if (!host || host.deps.store.readOnly || !isOrcaSessionId(chatId)) {
     return false
   }
+  await runtime.parts.bots.botChatOrganization?.ready()
   const bot = runtime.parts.bots.records.list().find((entry) => entry.id === botId)
   if (!bot) {
     return false
@@ -204,7 +230,7 @@ export async function closeFinishedBotChat(
   const chat = closeableBotChat(runtime, host, bot, store, chatId, why, teammateTabs)
   if (
     !chat ||
-    (why === 'quiet' && hostNow(host) - chat.lastActivityAt < QUIET_BOT_CHAT_CLOSE_MS) ||
+    (why === 'quiet' && hostNow(host) - chat.lastActivityAt < chat.quietMs) ||
     !sideChatOwesNothingSync(runtime, bot.id, chat.fromIds, chat.matchIds)
   ) {
     return false
@@ -275,11 +301,15 @@ export async function closeIdleFinishedChat(
       // A reopen during the reads above keeps a task chat.
       (taskClosedAt === null || !reopenedSince(live.record, taskClosedAt)) &&
       host.reads.subscriberCount(sessionId) === 0 &&
-      (why !== 'quiet' ||
-        hostNow(host) - botChatLastActivityAt(live.record) >= QUIET_BOT_CHAT_CLOSE_MS) &&
       (!backgroundRun ||
         !isProtectedBackgroundRun(runtime.parts.bots.lookAround, bot.id, live.record, chatIds)) &&
       runtime.parts.bots.botItems?.itemWrites?.value === itemsRev &&
+      // A folder rule set, or a move, during the reads above holds.
+      botChatAutoCloseAdmits(
+        botChatAutoClosePolicy(runtime, bot.id, chatIds),
+        why,
+        hostNow(host) - botChatLastActivityAt(live.record)
+      ) &&
       !isThreadLinkedChat(runtime, chatIds) &&
       sideChatOwesNothingSync(runtime, bot.id, fromIds, matchIds)
     )
